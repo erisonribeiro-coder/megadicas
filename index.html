@@ -3556,7 +3556,7 @@ for (const tab of ["guia","enkis"]) {
  if (!panel) continue;
  const box = document.createElement("section");
  box.style.cssText="margin:12px auto;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);max-width:1100px";
- box.innerHTML='<strong>Jogos importados pelo ChatGPT</strong>';
+ box.innerHTML='';
  panel.before(box);
  const sync=()=>{box.hidden=!panel.classList.contains("active");};
  new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:["class"]});sync();
