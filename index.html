@@ -2326,15 +2326,15 @@
       renderFutdia();
     }
 
-    function futdiaUpdateBank(v) {
-      const k = hub.futdia.bankKey === 'extra' ? 'extra' : 'mult';
+    function futdiaUpdateBank(v, bankKey) {
+      const k = (bankKey || hub.futdia.bankKey) === 'extra' ? 'extra' : 'mult';
       hub.futdia.banks[k].initialBankroll = Math.max(10, Number(v) || 50);
       saveHub();
       renderFutdia();
     }
 
-    function futdiaSetStatus(tid, st) {
-      const k = hub.futdia.bankKey === 'extra' ? 'extra' : 'mult';
+    function futdiaSetStatus(tid, st, bankKey) {
+      const k = (bankKey || hub.futdia.bankKey) === 'extra' ? 'extra' : 'mult';
       const b = hub.futdia.banks[k];
       const t = b.tickets.find(x => x.id === tid);
       if (t) {
@@ -2344,8 +2344,8 @@
       }
     }
 
-    function futdiaSetScore(tid, sc) {
-      const k = hub.futdia.bankKey === 'extra' ? 'extra' : 'mult';
+    function futdiaSetScore(tid, sc, bankKey) {
+      const k = (bankKey || hub.futdia.bankKey) === 'extra' ? 'extra' : 'mult';
       const b = hub.futdia.banks[k];
       const t = b.tickets.find(x => x.id === tid);
       if (t) {
@@ -2390,8 +2390,7 @@
       const totalTickets = stMult.total + stExtra.total;
       const totalRoi = totalInitial > 0 ? (totalProfit / totalInitial) * 100 : 0;
 
-      const b = fd.banks[fd.bankKey];
-      const stCurTab = calcBankStats(b);
+
 
       const dayKeys = ['2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
       const dayLabels = {
@@ -2406,9 +2405,10 @@
         '2026-12-04': '📅 Sex 04/12',
         '2026-12-03': '📅 Qui 03/12'
       };
+      const renderBank = (k,b) => {
       const filteredTickets = b.tickets.filter(t => t.date === fd.selectedDate);
 
-      const cardsHtml = (filteredTickets.length ? filteredTickets : b.tickets).map(t => {
+      const cardsHtml = filteredTickets.map(t => {
         const net = t.status === 'green' ? t.stake * (t.odd - 1) : t.status === 'red' ? -t.stake : 0;
         const bCls = t.status === 'green' ? 'b-green' : t.status === 'red' ? 'b-red' : 'b-amber';
         return `
@@ -2429,14 +2429,14 @@
                 <div class="reason-box">${t.summary}</div>
               </div>
               <div class="leg-ctrl">
-                <input class="score-in" type="text" placeholder="Placar" value="${t.score || ''}" onchange="futdiaSetScore('${t.id}',this.value)" />
+                <input class="score-in" type="text" placeholder="Placar" value="${t.score || ''}" onchange="futdiaSetScore('${t.id}',this.value,'${k}')" />
               </div>
             </div>
             <div class="foot-row">
               <div style="display:flex;gap:5px;">
-                <button type="button" class="btn-st ${t.status === 'green' ? 'g-on' : ''}" onclick="futdiaSetStatus('${t.id}','green')">GREEN</button>
-                <button type="button" class="btn-st ${t.status === 'red' ? 'r-on' : ''}" onclick="futdiaSetStatus('${t.id}','red')">RED</button>
-                <button type="button" class="btn-st ${t.status === 'pending' ? 'p-on' : ''}" onclick="futdiaSetStatus('${t.id}','pending')">PEND</button>
+                <button type="button" class="btn-st ${t.status === 'green' ? 'g-on' : ''}" onclick="futdiaSetStatus('${t.id}','green','${k}')">GREEN</button>
+                <button type="button" class="btn-st ${t.status === 'red' ? 'r-on' : ''}" onclick="futdiaSetStatus('${t.id}','red','${k}')">RED</button>
+                <button type="button" class="btn-st ${t.status === 'pending' ? 'p-on' : ''}" onclick="futdiaSetStatus('${t.id}','pending','${k}')">PEND</button>
               </div>
               <div style="display:flex;gap:5px;align-items:center;">
                 <button type="button" class="btn-copy" onclick="copyStr('${t.title} - ${t.market.replace(/'/g, '')}','Bilhete copiado!')">📋 Copiar</button>
@@ -2446,6 +2446,8 @@
           </div>
         `;
       }).join('');
+      return `<div class="sec-title">🎫 ${k==='mult'?'Múltiplas':'Múltiplas Extras'}</div><div class="card"><div class="bank-box"><span>Banca R$</span><input type="number" value="${b.initialBankroll}" onchange="futdiaUpdateBank(this.value,'${k}')" /></div></div>${cardsHtml||'<div class="card">Nenhum registro nesta data.</div>'}`;
+      };
 
       document.getElementById('panel-futdia').innerHTML = `
         <div class="card">
@@ -2454,13 +2456,6 @@
               <div class="card-title">⚽ Futebol Dia · Soma das 2 Múltiplas</div>
               <div class="card-sub">Somente Múltiplas &amp; Múlt. Extras · Sem Jogos Normais</div>
             </div>
-            <div class="bank-box">
-              <span>Banca R$</span>
-              <input type="number" value="${b.initialBankroll}" onchange="futdiaUpdateBank(this.value)" />
-            </div>
-          </div>
-          <div class="pill-row">
-            ${['mult', 'extra'].map(k => `<button type="button" class="pill-btn ${fd.bankKey === k ? 'active' : ''}" onclick="futdiaSelectBank('${k}')">${fd.banks[k].name}</button>`).join('')}
           </div>
           <div class="pill-row" style="margin-bottom:8px;">
             ${dayKeys.map(dk => `<button type="button" class="pill-btn ${fd.selectedDate === dk ? 'active' : ''}" onclick="futdiaSelectDate('${dk}')">${dayLabels[dk]}</button>`).join('')}
@@ -2473,8 +2468,8 @@
           </div>
         </div>
 
-        <div class="sec-title">🎫 Entradas · ${b.name}</div>
-        ${cardsHtml}
+        ${renderBank('mult',bMult)}
+        ${renderBank('extra',bExtra)}
 
         <div class="sec-title">📋 Resultado Final (Soma das 2 Múltiplas)</div>
         <div class="card">
