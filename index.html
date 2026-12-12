@@ -3550,13 +3550,13 @@
   </script>
 <script>
 (() => {
-const endpoint = "https://megadicas-ia.erisonribeiro.workers.dev";
+
 for (const tab of ["guia","enkis"]) {
  const panel = document.getElementById("panel-"+tab);
  if (!panel) continue;
  const box = document.createElement("section");
  box.style.cssText="margin:12px auto;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);max-width:1100px";
- box.innerHTML='<strong>📷 Enviar fotos</strong><p>Importar dados visíveis na imagem</p><input type="file" accept="image/jpeg,image/png,image/webp" multiple style="max-width:100%"><p><input type="password" autocomplete="off" placeholder="Senha do Megadicas" style="max-width:100%;padding:8px"></p><button type="button" style="background:#2563eb;color:white;padding:12px;border:0;border-radius:8px">Ler fotos com IA</button><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px"></pre>';
+ box.innerHTML='<strong>Jogos importados pelo ChatGPT</strong>';
  panel.before(box);
  const sync=()=>{box.hidden=!panel.classList.contains("active");};
  new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:["class"]});sync();
@@ -3595,26 +3595,7 @@ for (const tab of ["guia","enkis"]) {
  draw();
  fetch("https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/odds.json?t="+Date.now()).then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{events=d.events||[];draw();const info=document.createElement("p");info.textContent="API: "+events.length+" partidas · Atualização: "+(d.updated?new Date(d.updated).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"não informada")+" · "+[...new Set(events.map(e=>e.sport_title).filter(Boolean))].join(", ");box.append(info);}).catch(()=>{const p=document.createElement("p");p.textContent="Não foi possível carregar odds da API.";box.append(p);});
  const clear=document.createElement("button");clear.type="button";clear.textContent="Limpar jogos importados";clear.onclick=()=>{if(confirm("Limpar apenas os jogos importados desta aba?")){rows=[];localStorage.removeItem(storageKey);draw();}};box.append(clear);
- const file=box.querySelector('input[type=file]'), pass=box.querySelector('input[type=password]'), btn=box.querySelector("button"), out=box.querySelector("pre");
- btn.onclick=async()=>{
- if(!file.files.length||!pass.value){out.textContent="Selecione fotos e digite sua senha.";return;}
- btn.disabled=true;out.textContent="";
- try{
- for(const f of file.files){
- if(f.size>5900000){out.textContent+="Imagem muito grande: "+f.name+"\n";continue;}
- const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(f);});
- out.textContent+="Lendo "+f.name+"...\n";
- const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+pass.value},body:JSON.stringify({imagem:data,mimeType:f.type,instrucoes:"Extraia todas as linhas da tabela. Preserve LEAGUE como campeonato, MATCH como time_casa e time_fora, OPTION literalmente como mercado. Não invente odds, datas ou horários ausentes. Retorne jogos em JSON."})});
- const result=await response.json();
- if(!response.ok||!result.sucesso){out.textContent+="Erro: "+(result.erro||response.status)+" "+(result.codigo||"")+"\n";continue;}
- const extracted=Array.isArray(result.resultado)?result.resultado:result.resultado?.jogos;
- if(!Array.isArray(extracted)){out.textContent+="Formato não reconhecido: "+JSON.stringify(result.resultado)+"\n";continue;}
- for(const item of extracted){if(item&&typeof item==="object"&&!rows.some(r=>JSON.stringify(r)===JSON.stringify(item)))rows.push(item);}
- try{localStorage.setItem(storageKey,JSON.stringify(rows));}catch{out.textContent+="Não foi possível salvar no navegador.\n";}
- draw();out.textContent+="Importados "+extracted.length+" jogos. Confira os dados abaixo.\n";
- }
- }catch(e){out.textContent+="Falha na conexão ou leitura. "+e.message;}finally{btn.disabled=false;pass.value="";}
- };
+ fetch("https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/importados-"+tab+".json?t="+Date.now()).then(r=>r.ok?r.json():null).then(d=>{if(!Array.isArray(d?.jogos))return;for(const item of d.jogos){if(item&&typeof item==="object"&&!rows.some(r=>JSON.stringify(r)===JSON.stringify(item)))rows.push(item);}try{localStorage.setItem(storageKey,JSON.stringify(rows));}catch{}draw();}).catch(()=>{});
 }
 })();
 </script>
