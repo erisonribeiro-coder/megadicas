@@ -3567,7 +3567,7 @@ for (const tab of ["guia","enkis"]) {
  let events=[];
  const draw=()=>{
  table.replaceChildren();
- const heading=document.createElement("p");heading.textContent="Jogos importados: "+rows.length;table.append(heading);
+
  for(const row of rows){
  const home=row.mandante||row.time_casa||row.home_team||row.home||row.equipe_casa||row.time1||row.casa;
  const away=row.visitante||row.time_fora||row.away_team||row.away||row.equipe_fora||row.time2||row.fora;
@@ -3594,7 +3594,7 @@ for (const tab of ["guia","enkis"]) {
  };
  draw();
  fetch("https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/odds.json?t="+Date.now()).then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{events=d.events||[];draw();const info=document.createElement("p");info.textContent="API: "+events.length+" partidas · Atualização: "+(d.updated?new Date(d.updated).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"não informada")+" · "+[...new Set(events.map(e=>e.sport_title).filter(Boolean))].join(", ");box.append(info);}).catch(()=>{const p=document.createElement("p");p.textContent="Não foi possível carregar odds da API.";box.append(p);});
- const clear=document.createElement("button");clear.type="button";clear.textContent="Limpar jogos importados";clear.onclick=()=>{if(confirm("Limpar apenas os jogos importados desta aba?")){rows=[];localStorage.removeItem(storageKey);draw();}};box.append(clear);
+ const clear=document.createElement("button");clear.type="button";clear.textContent="Limpar lista";clear.onclick=()=>{if(confirm("Limpar apenas os jogos importados desta aba?")){rows=[];localStorage.removeItem(storageKey);draw();}};box.append(clear);
  fetch("https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/importados-"+tab+".json?t="+Date.now()).then(r=>r.ok?r.json():null).then(d=>{if(!Array.isArray(d?.jogos))return;for(const item of d.jogos){if(item&&typeof item==="object"&&!rows.some(r=>JSON.stringify(r)===JSON.stringify(item)))rows.push(item);}try{localStorage.setItem(storageKey,JSON.stringify(rows));}catch{}draw();}).catch(()=>{});
 }
 })();
