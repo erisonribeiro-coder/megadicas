@@ -3574,17 +3574,26 @@ for (const tab of ["guia","enkis"]) {
  const label=row.jogo||row.partida||row.match||[home,away].filter(Boolean).join(" x ");
  const parts=String(label||"").split(/\s+(?:x|vs\.?|×)\s+/i);
  const h=norm(home||parts[0]),a=norm(away||parts[1]);
- const match=events.find(e=>h&&a&&norm(e.home_team)===h&&norm(e.away_team)===a);
+ const aliases={"leedsunited":"leeds","wolverhamptonwanderers":"wolves","wolverhampton":"wolves","vfbstuttgart":"stuttgart","fcunionberlin":"unionberlin","1fcunionberlin":"unionberlin","fczurich":"zurich","grasshopperclubzurich":"grasshoppers","grasshopper":"grasshoppers","fcwinterthur":"winterthur","sckriens":"kriens","tokyoverdy":"verdy","udlaspalmas":"laspalmas","celtavigob":"celtavigob","westbromwichalbion":"westbrom"};
+ const canonical=x=>aliases[x]||x;
+ const dateRaw=String(row.data||row.date||row.isoDate||"");
+ const dm=dateRaw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+ const date=dm?dm[3]+"-"+dm[2]+"-"+dm[1]:/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)?dateRaw:"";
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const eventDate=e=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(e.commence_time));
+ const candidates=events.filter(e=>h&&a&&canonical(norm(e.home_team))===canonical(h)&&canonical(norm(e.away_team))===canonical(a));
+ const eligible=candidates.filter(e=>eventDate(e)===(date||today)&&new Date(e.commence_time)>new Date());
+ const match=eligible.length===1?eligible[0]:null;
  const card=document.createElement("div");card.style.cssText="border-top:1px solid var(--border);padding:10px 0";
  const title=document.createElement("strong");title.textContent=label||"Jogo sem identificação";card.append(title);
  const detail=document.createElement("div");detail.textContent=[row.horario||row.hora||row.time,row.campeonato||row.liga,row.mercado||row.market,row.odd||row.odds].filter(v=>v!=null&&v!=="").map(v=>typeof v==="object"?JSON.stringify(v):String(v)).join(" · ");card.append(detail);
- const status=document.createElement("small");status.textContent=match?"API: "+new Date(match.commence_time).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+" · "+(new Date(match.commence_time)>new Date()?"A iniciar":"Horário passado"):"Sem correspondência confirmada na API";card.append(status);
+ const status=document.createElement("small");status.textContent=match?"API: "+new Date(match.commence_time).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+" · "+(new Date(match.commence_time)>new Date()?"A iniciar":"Horário passado"):(candidates.length?"Confronto localizado, mas sem partida futura confirmada na data "+(date||today):"Confronto não encontrado na cobertura atual da API");card.append(status);
  if(match){const market=document.createElement("div");const b=match.bookmakers?.find(b=>b.markets?.length);market.textContent=b?b.title+": "+b.markets.filter(m=>["h2h","totals"].includes(m.key)).flatMap(m=>m.outcomes.map(o=>o.name+(o.point==null?"":" "+o.point)+": "+o.price)).join(" | "):"Odds indisponíveis";card.append(market);}
  table.append(card);
  }
  };
  draw();
- fetch("https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/odds.json?t="+Date.now()).then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{events=d.events||[];draw();}).catch(()=>{const p=document.createElement("p");p.textContent="Não foi possível carregar odds da API.";box.append(p);});
+ fetch("https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/odds.json?t="+Date.now()).then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{events=d.events||[];draw();const info=document.createElement("p");info.textContent="API: "+events.length+" partidas · Atualização: "+(d.updated?new Date(d.updated).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"não informada")+" · "+[...new Set(events.map(e=>e.sport_title).filter(Boolean))].join(", ");box.append(info);}).catch(()=>{const p=document.createElement("p");p.textContent="Não foi possível carregar odds da API.";box.append(p);});
  const clear=document.createElement("button");clear.type="button";clear.textContent="Limpar jogos importados";clear.onclick=()=>{if(confirm("Limpar apenas os jogos importados desta aba?")){rows=[];localStorage.removeItem(storageKey);draw();}};box.append(clear);
  const file=box.querySelector('input[type=file]'), pass=box.querySelector('input[type=password]'), btn=box.querySelector("button"), out=box.querySelector("pre");
  btn.onclick=async()=>{
