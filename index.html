@@ -1893,14 +1893,19 @@
         'https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard',
         'https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard'
       ];
-      let liveUpdates = 0, sources = 0;
+      const brDate = value => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
+      const today=brDate(Date.now());
+      const yesterday=brDate(Date.now()-86400000);
+      const tomorrow=brDate(Date.now()+86400000);
+      for(const league of ['eng.2','esp.2','ita.2','ger.2','fra.2','bra.1','bra.2','por.1','ned.1','bel.1','sui.1','tur.1','arg.1','mex.1','usa.1','jpn.1','kor.1','aus.1','uefa.europa','uefa.europa.conf']) endpoints.push('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/scoreboard');
+      let liveUpdates = 0, sources = 0, finals=0;
 
-      for (const url of endpoints) {
+      await Promise.allSettled(endpoints.map(async url => {
         try {
-          const resp = await fetch(url, { cache: 'no-store' });
-          if (!resp.ok) continue;
+          const resp = await fetch(url+'?dates='+yesterday.replaceAll('-','')+'-'+tomorrow.replaceAll('-','')+'&limit=200', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+          if (!resp.ok) return;
           const data = await resp.json();
-          if(!Array.isArray(data.events))continue; sources++; const events = data.events;
+          if(!Array.isArray(data.events))return; sources++; const events = data.events;
           for (const ev of events) {
             const comp = ev.competitions && ev.competitions[0];
             if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) continue;
@@ -1916,8 +1921,10 @@
             const aScore = Number(awayComp.score);
             if (!hName || !aName || Number.isNaN(hScore) || Number.isNaN(aScore)) continue;
 
+            if(!ev.date || !Number.isFinite(Date.parse(ev.date))) continue;
+            finals++;
             liveUpdates += applyScoreInfoToAllTabs({
-              date: String(ev.date||'').slice(0,10), matchKey: hName + ' x ' + aName,
+              date: brDate(ev.date), matchKey: hName + ' x ' + aName,
               score: `${hScore}-${aScore}`,
               home: hScore,
               away: aScore,
@@ -1927,8 +1934,8 @@
         } catch (err) {
           // Offline ou bloqueio de rede: segue para o próximo endpoint ou fallback local
         }
-      }
-      return {changed:liveUpdates,sources};
+      }));
+      return {changed:liveUpdates,sources,finals};
     }
 
     async function autoUpdateAllResults() {
@@ -1943,7 +1950,7 @@
         const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
         localStorage.setItem('megadicas-results-refresh',stamp);
         document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
-        showToast('Consulta concluída: '+result.changed+' alterações; '+result.sources+' fontes respondendo.');
+        showToast('Consulta concluída: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.sources+' fontes respondendo.');
       } catch(e){showToast('Falha na atualização dos resultados.');}
       finally{btn.disabled=false;}
     }
