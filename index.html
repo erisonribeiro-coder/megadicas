@@ -3586,7 +3586,7 @@ for (const tab of ["guia","enkis"]) {
  const match=eligible.length===1?eligible[0]:null;
  const card=document.createElement("div");card.style.cssText="border-top:1px solid var(--border);padding:10px 0";
  const title=document.createElement("strong");title.textContent=label||"Jogo sem identificação";card.append(title);
- const detail=document.createElement("div");detail.textContent=[row.horario||row.hora||row.time,row.campeonato||row.liga,row.mercado||row.market,row.odd||row.odds].filter(v=>v!=null&&v!=="").map(v=>typeof v==="object"?JSON.stringify(v):String(v)).join(" · ");card.append(detail);
+ const detail=document.createElement("div");detail.textContent=[row.horario||row.hora||row.time,row.campeonato||row.liga||row.league||row.competicao,row.option||row.opcao||row.OPTION||row.mercado||row.market||row.mercados,row.odd||row.odds].filter(v=>v!=null&&v!=="").map(v=>typeof v==="object"?JSON.stringify(v):String(v)).join(" · ");card.append(detail); const missing=document.createElement("small");missing.style.display="block";missing.textContent=(!(row.option||row.opcao||row.OPTION||row.mercado||row.market||row.mercados?.length)?"Mercado não extraído da foto. ":"")+(!(row.odd||row.odds?.length)?"Odd não informada na foto.":"");card.append(missing);
  const status=document.createElement("small");status.textContent=match?"API: "+new Date(match.commence_time).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+" · "+(new Date(match.commence_time)>new Date()?"A iniciar":"Horário passado"):(candidates.length?"Confronto localizado, mas sem partida futura confirmada na data "+(date||today):"Confronto não encontrado na cobertura atual da API");card.append(status);
  if(match){const market=document.createElement("div");const b=match.bookmakers?.find(b=>b.markets?.length);market.textContent=b?b.title+": "+b.markets.filter(m=>["h2h","totals"].includes(m.key)).flatMap(m=>m.outcomes.map(o=>o.name+(o.point==null?"":" "+o.point)+": "+o.price)).join(" | "):"Odds indisponíveis";card.append(market);}
  table.append(card);
@@ -3604,7 +3604,7 @@ for (const tab of ["guia","enkis"]) {
  if(f.size>5900000){out.textContent+="Imagem muito grande: "+f.name+"\n";continue;}
  const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(f);});
  out.textContent+="Lendo "+f.name+"...\n";
- const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+pass.value},body:JSON.stringify({imagem:data,mimeType:f.type})});
+ const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+pass.value},body:JSON.stringify({imagem:data,mimeType:f.type,instrucoes:"Extraia todas as linhas da tabela. Preserve LEAGUE como campeonato, MATCH como time_casa e time_fora, OPTION literalmente como mercado. Não invente odds, datas ou horários ausentes. Retorne jogos em JSON."})});
  const result=await response.json();
  if(!response.ok||!result.sucesso){out.textContent+="Erro: "+(result.erro||response.status)+" "+(result.codigo||"")+"\n";continue;}
  const extracted=Array.isArray(result.resultado)?result.resultado:result.resultado?.jogos;
