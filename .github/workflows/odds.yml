@@ -2,7 +2,7 @@ name: Atualizar odds
 on:
   workflow_dispatch:
   schedule:
-    - cron: '15 10,16,22 * * *'
+    - cron: '15 10 * * *'
 permissions:
   contents: write
 jobs:
@@ -30,7 +30,7 @@ jobs:
           now=datetime.datetime.now(datetime.timezone.utc)
           for league in leagues:
               if league in active:
-                  events.extend(get('sports/'+league+'/odds/',regions='eu',markets='h2h',oddsFormat='decimal'))
+                  events.extend(get('sports/'+league+'/odds/',regions='eu',markets='h2h,totals',oddsFormat='decimal'))
           events=[e for e in events if datetime.datetime.fromisoformat(e['commence_time'].replace('Z','+00:00'))>now]
           with open('odds.json','w') as f: json.dump({'updated':now.isoformat(),'events':events},f,ensure_ascii=False)
           PY
