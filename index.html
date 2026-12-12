@@ -444,7 +444,7 @@
         <span class="pill">5 Abas · Sáb 12/12 (Odds Reais OK)</span>
       </div>
       <div class="hub-actions">
-        <button type="button" class="hub-mini-btn" onclick="autoUpdateAllResults()">Atualizar</button>
+        <button type="button" class="hub-mini-btn" id="resultsRefreshButton" onclick="autoUpdateAllResults()">Atualizar</button><small id="resultsRefreshStamp"></small>
         <button type="button" class="hub-mini-btn" onclick="openOddsApiModal()">📈 Odds API</button>
         <button type="button" class="hub-mini-btn" onclick="openBackupModal()">💾 Backup / JSON</button>
         <span class="hub-mini-btn" id="globalTotalProfitPill" style="cursor:default;font-weight:800;">Lucro: R$ 0,00</span>
@@ -1787,11 +1787,11 @@
         const ck = normMatchKey(candidate);
         if (!ck) return false;
         if (key && ck === key) return true;
-        if (t1 && t2 && ck.includes(t1) && ck.includes(t2)) return true;
+        
         return false;
       };
 
-      Object.values(hub.guia.days || {}).forEach(d => {
+      Object.entries(hub.guia.days || {}).forEach(([day,d]) => { if(day!==info.date)return;
         (d.tickets || []).forEach(t => {
           (t.legs || []).forEach(l => {
             if (matchesTeams(l.label)) {
@@ -1823,7 +1823,7 @@
       });
 
       Object.values(hub.futdia.banks || {}).forEach(bk => {
-        (bk.tickets || []).forEach(t => {
+        (bk.tickets || []).forEach(t => { if(t.date!==info.date)return;
           if (matchesTeams(t.title)) {
             t.score = info.score;
             const nextSt = evaluatePickAgainstScore(t.market, info, t.status);
@@ -1833,7 +1833,7 @@
         });
       });
 
-      (hub.enkis.tickets || []).forEach(t => {
+      (hub.enkis.tickets || []).forEach(t => { if(enkisTicketDate(t)!==info.date)return;
         (t.legs || []).forEach(l => {
           if (matchesTeams(l.match)) {
             l.score = info.score;
@@ -1848,7 +1848,7 @@
         }
       });
 
-      (hub.mega.tickets || []).forEach(t => {
+      (hub.mega.tickets || []).forEach(t => { if(megaTicketDate(t)!==info.date)return;
         (t.matches || []).forEach(m => {
           if (matchesTeams(m.home + ' x ' + m.away)) {
             m.score = info.score;
@@ -1864,7 +1864,7 @@
       });
 
       if (hub.top && hub.top.tickets) {
-        (hub.top.tickets || []).forEach(t => {
+        (hub.top.tickets || []).forEach(t => { if(t.date!==info.date && t.isoDate!==info.date)return;
           (t.matches || []).forEach(m => {
             if (matchesTeams(m.home + ' x ' + m.away)) {
               m.score = info.score;
@@ -1893,20 +1893,20 @@
         'https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard',
         'https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard'
       ];
-      let liveUpdates = 0;
+      let liveUpdates = 0, sources = 0;
 
       for (const url of endpoints) {
         try {
           const resp = await fetch(url, { cache: 'no-store' });
           if (!resp.ok) continue;
           const data = await resp.json();
-          const events = Array.isArray(data.events) ? data.events : [];
+          if(!Array.isArray(data.events))continue; sources++; const events = data.events;
           for (const ev of events) {
             const comp = ev.competitions && ev.competitions[0];
             if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) continue;
             const statusName = comp.status && comp.status.type && comp.status.type.name ? comp.status.type.name : '';
             const completed = Boolean(comp.status && comp.status.type && comp.status.type.completed);
-            if (!completed && statusName !== 'STATUS_IN_PROGRESS' && statusName !== 'STATUS_HALFTIME') continue;
+            if (!completed || statusName !== 'STATUS_FINAL') continue;
 
             const homeComp = comp.competitors.find(c => c.homeAway === 'home') || comp.competitors[0];
             const awayComp = comp.competitors.find(c => c.homeAway === 'away') || comp.competitors[1];
@@ -1917,7 +1917,7 @@
             if (!hName || !aName || Number.isNaN(hScore) || Number.isNaN(aScore)) continue;
 
             liveUpdates += applyScoreInfoToAllTabs({
-              matchKey: hName + ' x ' + aName,
+              date: String(ev.date||'').slice(0,10), matchKey: hName + ' x ' + aName,
               score: `${hScore}-${aScore}`,
               home: hScore,
               away: aScore,
@@ -1928,155 +1928,24 @@
           // Offline ou bloqueio de rede: segue para o próximo endpoint ou fallback local
         }
       }
-      return liveUpdates;
+      return {changed:liveUpdates,sources};
     }
 
     async function autoUpdateAllResults() {
+      const btn=document.getElementById('resultsRefreshButton');
+      if(btn.disabled)return;
+      btn.disabled=true;
       showToast('Buscando resultados na internet...');
-      let updatedCount = await fetchLiveEspnScoreboard();
-
-      // 1. Guia Multiplas (aplica base local apenas em dias encerrados anteriores ao dia atual, nunca em jogos ainda não iniciados de hoje)
-      Object.entries(hub.guia.days || {}).forEach(([dk, d]) => {
-        if (dk === '2026-12-12') return;
-        (d.tickets || []).forEach(t => {
-          (t.legs || []).forEach(l => {
-            const lk = normMatchKey(l.label);
-            for (const [k, info] of Object.entries(VERIFIED_SCORES_DB)) {
-              if (lk.includes(k)) {
-                l.score = info.score;
-                const nextSt = evaluatePickAgainstScore(l.pick, info, l.status);
-                if (l.status !== nextSt) { l.status = nextSt; updatedCount++; }
-                break;
-              }
-            }
-          });
-          if (t.legs && t.legs.length) {
-            if (t.legs.some(x => x.status === 'RED')) t.status = 'RED';
-            else if (t.legs.every(x => x.status === 'GREEN')) t.status = 'GREEN';
-            else t.status = 'PEND';
-          }
-        });
-
-        (d.singles || []).forEach(s => {
-          const sk = normMatchKey(s.label);
-          for (const [k, info] of Object.entries(VERIFIED_SCORES_DB)) {
-            if (sk.includes(k)) {
-              s.score = info.score;
-              const nextSt = evaluatePickAgainstScore(s.pick, info, s.status);
-              if (s.status !== nextSt) { s.status = nextSt; updatedCount++; }
-              break;
-            }
-          }
-        });
-
-        (d.analyses || []).forEach(a => {
-          const ak = normMatchKey(a.teams);
-          for (const [k, info] of Object.entries(VERIFIED_SCORES_DB)) {
-            if (ak.includes(k)) {
-              a.score = info.score;
-              const nextSt = evaluatePickAgainstScore(a.pick, info, a.status);
-              if (a.status !== nextSt) { a.status = nextSt; updatedCount++; }
-              break;
-            }
-          }
-        });
-      });
-
-      // 2. Futebol Dia
-      Object.values(hub.futdia.banks || {}).forEach(bk => {
-        (bk.tickets || []).forEach(t => {
-          if (t.date === '2026-12-12') return;
-          const tk = normMatchKey(t.title);
-          for (const [k, info] of Object.entries(VERIFIED_SCORES_DB)) {
-            if (tk.includes(k)) {
-              const nextSt = evaluatePickAgainstScore(t.market, info, t.status);
-              const mapped = mapStatusToTab(nextSt, 'futdia');
-              if (t.status !== mapped) { t.status = mapped; updatedCount++; }
-              break;
-            }
-          }
-        });
-      });
-
-      // 3. Fut Enkis
-      (hub.enkis.tickets || []).forEach(t => {
-        if (enkisTicketDate(t) === '2026-12-12') return;
-        (t.legs || []).forEach(l => {
-          const lk = normMatchKey(l.match);
-          for (const [k, info] of Object.entries(VERIFIED_SCORES_DB)) {
-            if (lk.includes(k)) {
-              l.score = info.score;
-              const nextSt = evaluatePickAgainstScore(l.market, info, l.status);
-              if (l.status !== nextSt) { l.status = nextSt; updatedCount++; }
-              break;
-            }
-          }
-        });
-        if (t.legs && t.legs.length) {
-          if (t.legs.some(x => x.status === 'RED')) t.status = 'RED';
-          else if (t.legs.every(x => x.status === 'GREEN')) t.status = 'GREEN';
-          else t.status = 'PENDENTE';
-        }
-      });
-
-      // 4. MegaMultiplas
-      (hub.mega.tickets || []).forEach(t => {
-        if (megaTicketDate(t) === '2026-12-12') return;
-        (t.matches || []).forEach(m => {
-          const mk = normMatchKey(m.home + ' x ' + m.away);
-          for (const [k, info] of Object.entries(VERIFIED_SCORES_DB)) {
-            if (mk.includes(k)) {
-              m.score = info.score;
-              const nextSt = evaluatePickAgainstScore(m.pickLabel + ' ' + m.market, info, m.status);
-              if (m.status !== nextSt) { m.status = nextSt; updatedCount++; }
-              break;
-            }
-          }
-        });
-        if (t.matches && t.matches.length) {
-          if (t.matches.some(x => x.status === 'RED')) t.status = 'RED';
-          else if (t.matches.every(x => x.status === 'GREEN')) t.status = 'GREEN';
-          else t.status = 'PENDING';
-        }
-      });
-
-      // 5. Top
-      if (hub.top && hub.top.tickets) {
-        (hub.top.tickets || []).forEach(t => {
-          if (t.dateLabel && t.dateLabel.includes('12/12')) return;
-          (t.matches || []).forEach(m => {
-            const mk = normMatchKey(m.home + ' x ' + m.away);
-            for (const [k, info] of Object.entries(VERIFIED_SCORES_DB)) {
-              if (mk.includes(k)) {
-                m.score = info.score;
-                const nextSt = evaluatePickAgainstScore(m.pickLabel + ' ' + m.market, info, m.status);
-                if (m.status !== nextSt) { m.status = nextSt; updatedCount++; }
-                break;
-              }
-            }
-          });
-          if (t.matches && t.matches.length) {
-            if (t.matches.some(x => x.status === 'RED')) t.status = 'RED';
-            else if (t.matches.every(x => x.status === 'GREEN')) t.status = 'GREEN';
-            else t.status = 'PENDING';
-          }
-        });
-      }
-
-      // 6. Auto-fetch real odds from The Odds API if API key is saved
-      let oddsApplied = 0;
-      const savedApiKey = (typeof localStorage !== 'undefined' && localStorage.getItem(ODDS_API_KEY_STORAGE)) || '';
-      if (savedApiKey.trim()) {
-        oddsApplied = await fetchRealOddsWithKey(savedApiKey.trim());
-      }
-
-      saveHub();
-      renderCurrentTab();
-      if (oddsApplied > 0) {
-        showToast(`Atualizado: ${updatedCount} placares + ${oddsApplied} odds reais!`);
-      } else {
-        showToast(updatedCount > 0 ? `Auto-atualização concluída (${updatedCount} alterações)!` : 'Todos os resultados já estão sincronizados!');
-      }
+      try {
+        const result=await fetchLiveEspnScoreboard();
+        if(!result.sources){showToast('Não foi possível consultar a ESPN.');return;}
+        saveHub();renderCurrentTab();
+        const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+        localStorage.setItem('megadicas-results-refresh',stamp);
+        document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
+        showToast('Consulta concluída: '+result.changed+' alterações; '+result.sources+' fontes respondendo.');
+      } catch(e){showToast('Falha na atualização dos resultados.');}
+      finally{btn.disabled=false;}
     }
 
     function switchTab(tab) {
@@ -3543,7 +3412,7 @@
       updateGlobalTotalProfit();
     }
 
-    window.addEventListener('DOMContentLoaded', function() {
+    window.addEventListener('DOMContentLoaded', function() { const stamp=localStorage.getItem('megadicas-results-refresh');if(stamp)document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
       switchTab(hub.activeTab || 'guia');
     });
     switchTab(hub.activeTab || 'guia');
