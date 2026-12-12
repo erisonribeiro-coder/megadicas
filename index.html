@@ -1935,7 +1935,31 @@
           // Offline ou bloqueio de rede: segue para o próximo endpoint ou fallback local
         }
       }));
-      return {changed:liveUpdates,sources,finals};
+      const providers = sources ? ['ESPN'] : [];
+      let alternativeOK=false;
+      for (const date of [today,yesterday]) {
+        for (const sport of ['Soccer','Basketball']) {
+          try {
+            const resp=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+date+'&s='+sport,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+            if(!resp.ok)continue;
+            const data=await resp.json();
+            if(!Object.prototype.hasOwnProperty.call(data,'events'))continue;
+            alternativeOK=true;
+            for(const ev of (Array.isArray(data.events)?data.events:[])){
+              if(!/^(match finished|finished|ft|final|after full time)$/i.test(String(ev.strStatus||'').trim()))continue;
+              if(!ev.strHomeTeam||!ev.strAwayTeam||ev.intHomeScore==null||ev.intAwayScore==null||ev.intHomeScore===''||ev.intAwayScore==='')continue;
+              const home=Number(ev.intHomeScore),away=Number(ev.intAwayScore);
+              if(!Number.isInteger(home)||!Number.isInteger(away)||home<0||away<0)continue;
+              if(!ev.strTimestamp||!Number.isFinite(Date.parse(ev.strTimestamp.endsWith('Z')?ev.strTimestamp:ev.strTimestamp+'Z')))continue;
+              const localDate=brDate(ev.strTimestamp.endsWith('Z')?ev.strTimestamp:ev.strTimestamp+'Z');
+              finals++;
+              liveUpdates+=applyScoreInfoToAllTabs({date:localDate,matchKey:ev.strHomeTeam+' x '+ev.strAwayTeam,score:home+'-'+away,home,away,totalGoals:home+away});
+            }
+          }catch(e){}
+        }
+      }
+      if(alternativeOK){sources++;providers.push('TheSportsDB');}
+      return {changed:liveUpdates,sources,finals,providers};
     }
 
     async function autoUpdateAllResults() {
@@ -1945,12 +1969,12 @@
       showToast('Buscando resultados na internet...');
       try {
         const result=await fetchLiveEspnScoreboard();
-        if(!result.sources){showToast('Não foi possível consultar a ESPN.');return;}
+        if(!result.sources){showToast('Nenhuma fonte respondeu: ESPN e TheSportsDB.');return;}
         saveHub();renderCurrentTab();
         const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
         localStorage.setItem('megadicas-results-refresh',stamp);
         document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
-        showToast('Consulta concluída: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.sources+' fontes respondendo.');
+        showToast('Consulta concluída: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
       } catch(e){showToast('Falha na atualização dos resultados.');}
       finally{btn.disabled=false;}
     }
