@@ -3558,9 +3558,9 @@ for (const tab of ["guia","enkis"]) {
  box.style.cssText="margin:12px auto;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);max-width:1100px";
  box.innerHTML='';
  panel.before(box);
- const sync=()=>{box.hidden=!panel.classList.contains("active");};
- new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:["class"]});sync();
- const table=document.createElement("div");box.append(table);
+ const sync=()=>{box.hidden=!panel.classList.contains("active")||!table.childElementCount;};
+ new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:["class"]});
+ const table=document.createElement("div");box.append(table);new MutationObserver(sync).observe(table,{childList:true});sync();
  const storageKey="megadicas-fotos-v1-"+tab;
  let rows=[];try{rows=JSON.parse(localStorage.getItem(storageKey)||"[]");}catch{}
  const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -3593,8 +3593,8 @@ for (const tab of ["guia","enkis"]) {
  }
  };
  draw();
- fetch("https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/odds.json?t="+Date.now()).then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{events=d.events||[];draw();const info=document.createElement("p");info.textContent="API: "+events.length+" partidas · Atualização: "+(d.updated?new Date(d.updated).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"não informada")+" · "+[...new Set(events.map(e=>e.sport_title).filter(Boolean))].join(", ");box.append(info);}).catch(()=>{const p=document.createElement("p");p.textContent="Não foi possível carregar odds da API.";box.append(p);});
- const clear=document.createElement("button");clear.type="button";clear.textContent="Limpar lista";clear.onclick=()=>{if(confirm("Limpar apenas os jogos importados desta aba?")){rows=[];localStorage.removeItem(storageKey);draw();}};box.append(clear);
+ fetch("https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/odds.json?t="+Date.now()).then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{events=d.events||[];draw();}).catch(()=>{const p=document.createElement("p");p.textContent="Não foi possível carregar odds da API.";box.append(p);});
+
  fetch("https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/importados-"+tab+".json?t="+Date.now()).then(r=>r.ok?r.json():null).then(d=>{if(!Array.isArray(d?.jogos))return;for(const item of d.jogos){if(item&&typeof item==="object"&&!rows.some(r=>JSON.stringify(r)===JSON.stringify(item)))rows.push(item);}try{localStorage.setItem(storageKey,JSON.stringify(rows));}catch{}draw();}).catch(()=>{});
 }
 })();
