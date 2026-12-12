@@ -471,14 +471,14 @@
         <span class="ico">🏆</span>
         <span>Top</span>
       </button>
-    </nav>
+    <button type="button" class="hub-tab" id="tabBtn-gestao" onclick="switchTab('gestao')"><span class="ico">📊</span><span>Gestão Geral</span></button></nav>
   </header>
 
   <section id="panel-guia" class="hub-panel active"></section>
   <section id="panel-futdia" class="hub-panel"></section>
   <section id="panel-enkis" class="hub-panel"></section>
   <section id="panel-mega" class="hub-panel"></section>
-  <section id="panel-top" class="hub-panel"></section>
+  <section id="panel-top" class="hub-panel"></section><section id="panel-gestao" class="hub-panel"></section>
 
   <div class="modal-bg" id="backupModal">
     <div class="modal-card">
@@ -486,14 +486,14 @@
         <div class="card-title">💾 Backup &amp; Restauração · Megadicas</div>
         <button type="button" class="btn-copy" onclick="closeBackupModal()">✕</button>
       </div>
-      <div class="card-sub">Salve ou restaure o estado de todas as 4 abas em JSON.</div>
+      <div class="card-sub">Salve ou restaure o estado de todas as abas em JSON.</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
         <button type="button" class="btn-st g-on" onclick="downloadBackup()">⬇️ Baixar .JSON</button>
         <button type="button" class="btn-copy" onclick="copyBackup()">📋 Copiar JSON</button>
         <button type="button" class="btn-copy" onclick="restoreBackup()">📥 Restaurar JSON</button>
         <button type="button" class="btn-st r-on" onclick="resetHubDefault()">🔄 Resetar Padrão</button>
       </div>
-      <textarea id="backupArea" rows="8" placeholder="JSON completo das 4 abas..."></textarea>
+      <textarea id="backupArea" rows="8" placeholder="JSON completo das abas..."></textarea>
     </div>
   </div>
 
@@ -1951,7 +1951,7 @@
     function switchTab(tab) {
       hub.activeTab = tab;
       saveHub();
-      ['guia', 'futdia', 'enkis', 'mega', 'top'].forEach(t => {
+      ['guia', 'futdia', 'enkis', 'mega', 'top','gestao'].forEach(t => {
         document.getElementById('tabBtn-' + t).classList.toggle('active', t === tab);
         document.getElementById('panel-' + t).classList.toggle('active', t === tab);
       });
@@ -3398,8 +3398,40 @@
       }
     }
 
+
+    function renderGestao(){
+      const rows=[];
+      const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))?d:'';
+      const add=(tab,date,t,odd,stake)=>{const status=String(t.status||'').toUpperCase();const v=Number(stake),o=Number(odd);if(!Number.isFinite(v)||v<0)return;rows.push({tab,date:validDate(date),stake:v,status,net:status==='RED'?-v:status==='GREEN'&&o>1?v*(o-1):0,unknown:status==='GREEN'&&!(o>1)});};
+      const explicitOdd=a=>Number(a.odd)||Number((String(a.pick||'').match(/@\s*([0-9]+[.,][0-9]+)/)||[])[1]?.replace(',','.'))||0;
+      const product=(items)=>items.length&&items.every(x=>Number(x.odd)>1)?items.reduce((a,x)=>a*Number(x.odd),1):0;
+      Object.entries(hub.guia?.days||{}).forEach(([d,v])=>{(v.tickets||[]).forEach(t=>add('Guia Múltiplas',d,t,product(t.legs||[]),t.stake));(v.singles||[]).forEach(t=>add('Guia Múltiplas',d,t,t.odd,t.stake));(v.analyses||[]).forEach(t=>add('Guia Múltiplas',d,t,explicitOdd(t),t.stake));});
+      Object.values(hub.futdia?.banks||{}).forEach(b=>(b.tickets||[]).forEach(t=>add('Futebol Dia',t.date,t,t.odd,t.stake)));
+      (hub.enkis?.tickets||[]).forEach(t=>add('Fut Enkis',validDate(t.date)||enkisTicketDate(t),t,t.odd,t.stake));
+      (hub.mega?.tickets||[]).forEach(t=>add('MegaMultiplas',validDate(t.date)||megaTicketDate(t),t,product(t.matches||[]),t.stake));
+      (hub.top?.tickets||[]).forEach(t=>{const m=String(t.dateLabel||'').match(/(\d{2})\/(\d{2})(?:\/(\d{4}))?/);add('Top',validDate(t.date)||validDate(t.isoDate)||(m&&m[3]?m[3]+'-'+m[2]+'-'+m[1]:''),t,product(t.matches||[]),t.stake);});
+      const day=(offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);};
+      const today=day(), month=today.slice(0,7), sum=a=>a.reduce((v,r)=>v+r.net,0), spent=a=>a.reduce((v,r)=>v+r.stake,0);
+      const daily=rows.filter(r=>r.date===today), monthly=rows.filter(r=>r.date.startsWith(month));
+      const limit=(k)=>Number(localStorage.getItem('megadicas-limit-'+k))||0;
+      const losses=a=>a.filter(r=>r.status==='RED').reduce((v,r)=>v+r.stake,0);
+      const metric=(label,value)=>'<div class="kpi-card"><div class="kpi-lbl">'+label+'</div><div class="kpi-val">'+value+'</div></div>';
+      const dates=[...new Set(rows.map(r=>r.date).filter(Boolean))].sort();
+      let cumulative=0;const points=dates.map(d=>({d,v:cumulative+=sum(rows.filter(r=>r.date===d))}));
+      const lo=Math.min(0,...points.map(p=>p.v)),hi=Math.max(1,...points.map(p=>p.v));
+      const line=points.map((p,i)=>(10+i*300/Math.max(1,points.length-1))+','+(100-(p.v-lo)*90/(hi-lo))).join(' ');
+      document.getElementById('panel-gestao').innerHTML=`
+      <div class="card"><div class="card-title">📊 Gestão Geral</div><div class="card-sub">Valores registrados, sem estimar odds ausentes. Não altera bilhetes existentes.</div><div class="kpi-grid">${metric('Hoje',fmtSigned(sum(daily)))}${metric('Ontem',fmtSigned(sum(rows.filter(r=>r.date===day(-1)))))}${metric('Últimos 7 dias',fmtSigned(sum(rows.filter(r=>r.date>=day(-6)&&r.date<=today))))}${metric('Mês atual',fmtSigned(sum(monthly)))}${metric('Acumulado conhecido',fmtSigned(sum(rows)))}${metric('Total registrado',fmtBRL(spent(rows)))}</div><p class="card-sub">${rows.filter(r=>r.unknown).length} registros GREEN sem odd válida; ${rows.filter(r=>!r.date).length} sem data confirmada. Totais podem divergir do painel antigo.</p></div>
+      <div class="card"><div class="card-title">Evolução do resultado acumulado</div><svg viewBox="0 0 320 115" width="100%" role="img" aria-label="Evolução dos resultados"><polyline points="${line}" fill="none" stroke="#64748b" stroke-width="2"/></svg><div class="card-sub">${dates[0]||'Sem dados'} — ${dates.at(-1)||''}</div></div>
+      <div class="card"><div class="card-title">Resumo por aba</div>${['Guia Múltiplas','Futebol Dia','Fut Enkis','MegaMultiplas','Top'].map(tab=>{const a=rows.filter(r=>r.tab===tab);return '<div class="stat-row"><span>'+tab+'</span><strong>'+fmtSigned(sum(a))+'</strong></div><div class="card-sub">Valor registrado: '+fmtBRL(spent(a))+' · Pendentes: '+a.filter(r=>!['GREEN','RED'].includes(r.status)).length+'</div>';}).join('')}</div>
+      <div class="card"><div class="card-title">Calendário de resultados · ${month}</div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px">${Array.from({length:new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate()},(_,i)=>{const d=month+'-'+String(i+1).padStart(2,'0'),a=rows.filter(r=>r.date===d),v=sum(a);return '<div style="padding:5px 2px;text-align:center;border-radius:5px;background:'+(v>0?'var(--green-bg)':v<0?'var(--red-bg)':'var(--surface)')+'"><strong>'+(i+1)+'</strong><div style="font-size:10px">'+(a.length?fmtSigned(v):'—')+'</div></div>';}).join('')}</div></div>
+      <div class="card"><div class="card-title">Limites de perdas</div><p class="card-sub">Perdas brutas hoje: ${fmtBRL(losses(daily))} · mês: ${fmtBRL(losses(monthly))}</p>${['dia','mes'].map(k=>'<label style="display:block;margin:8px 0">Limite '+k+' (R$) <input type="number" min="0" value="'+limit(k)+'" onchange="localStorage.setItem(\'megadicas-limit-'+k+'\',Math.max(0,Number(this.value)||0));renderGestao()"></label>').join('')}<p>${(limit('dia')&&losses(daily)>=limit('dia')||limit('mes')&&losses(monthly)>=limit('mes'))?'⚠ Limite atingido. Evite novas apostas.':'Defina seus limites. Zero significa sem alerta.'}</p><p class="card-sub">Alertas informativos, não bloqueiam apostas externas.</p></div>
+      <div class="card"><div class="card-title">Backup</div><button class="btn-copy" onclick="downloadBackup()">Baixar backup JSON</button><p class="card-sub">Guarde uma cópia em local privado. Backup na nuvem ainda não configurado.</p></div>`;
+    }
+
     function renderCurrentTab() {
-      if (hub.activeTab === 'futdia') renderFutdia();
+      if (hub.activeTab === 'gestao') renderGestao();
+      else if (hub.activeTab === 'futdia') renderFutdia();
       else if (hub.activeTab === 'enkis') renderEnkis();
       else if (hub.activeTab === 'mega') renderMega();
       else if (hub.activeTab === 'top') renderTop();
