@@ -3560,6 +3560,32 @@ for (const tab of ["guia","enkis"]) {
  panel.before(box);
  const sync=()=>{box.hidden=!panel.classList.contains("active");};
  new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:["class"]});sync();
+ const table=document.createElement("div");box.append(table);
+ const storageKey="megadicas-fotos-v1-"+tab;
+ let rows=[];try{rows=JSON.parse(localStorage.getItem(storageKey)||"[]");}catch{}
+ const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ let events=[];
+ const draw=()=>{
+ table.replaceChildren();
+ const heading=document.createElement("p");heading.textContent="Jogos importados: "+rows.length;table.append(heading);
+ for(const row of rows){
+ const home=row.mandante||row.time_casa||row.home_team||row.home||row.equipe_casa||row.time1||row.casa;
+ const away=row.visitante||row.time_fora||row.away_team||row.away||row.equipe_fora||row.time2||row.fora;
+ const label=row.jogo||row.partida||row.match||[home,away].filter(Boolean).join(" x ");
+ const parts=String(label||"").split(/\s+(?:x|vs\.?|×)\s+/i);
+ const h=norm(home||parts[0]),a=norm(away||parts[1]);
+ const match=events.find(e=>h&&a&&norm(e.home_team)===h&&norm(e.away_team)===a);
+ const card=document.createElement("div");card.style.cssText="border-top:1px solid var(--border);padding:10px 0";
+ const title=document.createElement("strong");title.textContent=label||"Jogo sem identificação";card.append(title);
+ const detail=document.createElement("div");detail.textContent=[row.horario||row.hora||row.time,row.campeonato||row.liga,row.mercado||row.market,row.odd||row.odds].filter(v=>v!=null&&v!=="").map(v=>typeof v==="object"?JSON.stringify(v):String(v)).join(" · ");card.append(detail);
+ const status=document.createElement("small");status.textContent=match?"API: "+new Date(match.commence_time).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+" · "+(new Date(match.commence_time)>new Date()?"A iniciar":"Horário passado"):"Sem correspondência confirmada na API";card.append(status);
+ if(match){const market=document.createElement("div");const b=match.bookmakers?.find(b=>b.markets?.length);market.textContent=b?b.title+": "+b.markets.filter(m=>["h2h","totals"].includes(m.key)).flatMap(m=>m.outcomes.map(o=>o.name+(o.point==null?"":" "+o.point)+": "+o.price)).join(" | "):"Odds indisponíveis";card.append(market);}
+ table.append(card);
+ }
+ };
+ draw();
+ fetch("https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/odds.json?t="+Date.now()).then(r=>{if(!r.ok)throw Error();return r.json();}).then(d=>{events=d.events||[];draw();}).catch(()=>{const p=document.createElement("p");p.textContent="Não foi possível carregar odds da API.";box.append(p);});
+ const clear=document.createElement("button");clear.type="button";clear.textContent="Limpar jogos importados";clear.onclick=()=>{if(confirm("Limpar apenas os jogos importados desta aba?")){rows=[];localStorage.removeItem(storageKey);draw();}};box.append(clear);
  const file=box.querySelector('input[type=file]'), pass=box.querySelector('input[type=password]'), btn=box.querySelector("button"), out=box.querySelector("pre");
  btn.onclick=async()=>{
  if(!file.files.length||!pass.value){out.textContent="Selecione fotos e digite sua senha.";return;}
@@ -3572,7 +3598,11 @@ for (const tab of ["guia","enkis"]) {
  const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+pass.value},body:JSON.stringify({imagem:data,mimeType:f.type})});
  const result=await response.json();
  if(!response.ok||!result.sucesso){out.textContent+="Erro: "+(result.erro||response.status)+" "+(result.codigo||"")+"\n";continue;}
- out.textContent+=JSON.stringify(result.resultado,null,2)+"\n";
+ const extracted=Array.isArray(result.resultado)?result.resultado:result.resultado?.jogos;
+ if(!Array.isArray(extracted)){out.textContent+="Formato não reconhecido: "+JSON.stringify(result.resultado)+"\n";continue;}
+ for(const item of extracted){if(item&&typeof item==="object"&&!rows.some(r=>JSON.stringify(r)===JSON.stringify(item)))rows.push(item);}
+ try{localStorage.setItem(storageKey,JSON.stringify(rows));}catch{out.textContent+="Não foi possível salvar no navegador.\n";}
+ draw();out.textContent+="Importados "+extracted.length+" jogos. Confira os dados abaixo.\n";
  }
  }catch(e){out.textContent+="Falha na conexão ou leitura. "+e.message;}finally{btn.disabled=false;pass.value="";}
  };
