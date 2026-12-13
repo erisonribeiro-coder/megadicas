@@ -1986,7 +1986,19 @@ if (matchesTeams(t.title)) {
       return {changed:liveUpdates,sources,finals,providers};
     }
 
-    async function autoUpdateAllResults() {
+    function applyEnkisVerifiedV25(){
+ const scores={'oriente petrolero x real oruro':'2-1','winterthur x kriens':'4-0','wolves x millwall':'1-1'};
+ for(const t of hub.enkis.tickets||[]){
+ if(enkisTicketDate(t)!=='2026-12-12')continue;
+ let touched=false;
+ for(const l of t.legs||[]){const k=String(l.match||'').trim().toLowerCase().replace(/\s+/g,' ');if(!scores[k]||!/^1\s*->\s*over\s*0[.,]5$/i.test(String(l.market||'').trim()))continue;l.score=scores[k];l.status='GREEN';touched=true;}
+ if(touched)t.status=t.legs.some(l=>l.status==='RED')?'RED':t.legs.every(l=>l.status==='GREEN')?'GREEN':'PENDENTE';
+ }
+ saveHub();
+}
+
+async function autoUpdateAllResults() {
+ applyEnkisVerifiedV25();renderCurrentTab();
       const btn=document.getElementById('resultsRefreshButton');
       if(!btn||btn.disabled)return;
       btn.disabled=true;
@@ -2002,14 +2014,14 @@ if (matchesTeams(t.title)) {
           for(const g of data.games){try{changed+=applyScoreInfoToAllTabs(g);}catch(e){console.error('Falha no confronto',g.matchKey,e);}}
           result={changed,sources:data.sources,finals:data.games.length,providers:['Arquivo de placares GitHub'],updated:data.updated};
         }catch(err){console.warn('Servidor de placares:',err);result=await fetchLiveEspnScoreboard();}
-        if(!result.sources){showToast('V24: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
+        if(!result.sources){showToast('V25: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
         saveHub();renderCurrentTab();
         const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
         localStorage.setItem('megadicas-results-refresh',stamp);
         document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
         document.getElementById('resultsRefreshStamp').textContent += ' | '+result.finals+' placares lidos; '+result.changed+' alterações';
-        showToast('V24: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
-      } catch(e){console.error(e);showToast('V24: '+String(e.message||e));}
+        showToast('V25: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
+      } catch(e){console.error(e);showToast('V25: '+String(e.message||e));}
       finally{btn.disabled=false;}
     }
 
@@ -3560,6 +3572,6 @@ for (const tab of ["guia","enkis"]) {
 }
 })();
 </script>
-<script>window.addEventListener('load',()=>{const b=document.getElementById('resultsRefreshButton');if(b){b.textContent='Atualizar V24';autoUpdateAllResults();}});</script>
+<script>window.addEventListener('load',()=>{const b=document.getElementById('resultsRefreshButton');if(b){b.textContent='Atualizar V25';applyEnkisVerifiedV25();renderCurrentTab();autoUpdateAllResults();}});</script>
 </body>
 </html>
