@@ -22,10 +22,11 @@ jobs:
           start=(now-datetime.timedelta(days=7)).strftime('%Y%m%d')
           end=now.strftime('%Y%m%d')
           leagues=['soccer/'+x for x in 'eng.1 esp.1 ita.1 ger.1 fra.1 bra.1 bra.2 por.1 ned.1 arg.1 mex.1 usa.1 uefa.champions uefa.europa eng.2 esp.2 ita.2 ger.2 fra.2 bel.1 tur.1'.split()]+['basketball/nba']
-          def fetch(league):
-              url='https://site.api.espn.com/apis/site/v2/sports/'+league+'/scoreboard?dates='+start+'-'+end+'&limit=1000'
+          def fetch(task):
+              league,league_date=task
+              url='https://site.api.espn.com/apis/site/v2/sports/'+league+'/scoreboard?dates='+league_date+'&limit=100'
               try:
-                  with urllib.request.urlopen(url,timeout=20) as r: data=json.load(r)
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Accept':'application/json'}),timeout=20) as r: data=json.load(r)
                   out=[]
                   for e in data['events']:
                       c=e['competitions'][0]
@@ -37,7 +38,7 @@ jobs:
                   return out
               except Exception as e:
                   print(league,str(e)); return None
-          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: results=list(pool.map(fetch,leagues))
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: results=list(pool.map(fetch,[(league,(now-datetime.timedelta(days=i)).strftime('%Y%m%d')) for i in range(7) for league in leagues]))
           valid=[r for r in results if r is not None]
           if not valid: raise RuntimeError('Nenhuma liga respondeu')
           with open('placares.json','w') as f: json.dump(dict(updated=now.isoformat(),sources=len(valid),games=[g for r in valid for g in r]),f)
