@@ -1829,7 +1829,17 @@
 
       Object.values(hub.futdia.banks || {}).forEach(bk => {
         (bk.tickets || []).forEach(t => { if(dateKey(t.date)!==info.date)return;
-          if (matchesTeams(t.title)) {
+          if(dateKey(t.date)==='2026-12-12' && ['fdm_12_01','fde_12_01'].includes(t.id)){
+ const main=t.id==='fdm_12_01';
+ const specs=main?[['Borussia Dortmund x Augsburg','Over 1.5'],['Manchester City x Chelsea','Manchester City vence']]:[['PSG x Paris FC','Over 1.5'],['Gil Vicente x Sporting','Sporting vence']];
+ t.resultLegs=t.resultLegs||specs.map(([match,pick])=>({match,pick,status:'PEND',score:'—'}));
+ for(const l of t.resultLegs){if(matchesTeams(l.match)){const st=evaluatePickAgainstScore(l.pick,info,l.status);if(l.score!==info.score||l.status!==st)changed++;l.score=info.score;l.status=st;}}
+ t.score=t.resultLegs.map(l=>l.score).join(' / ');
+ t.status=t.resultLegs.some(l=>l.status==='RED')?'red':t.resultLegs.every(l=>l.status==='GREEN')?'green':'pending';
+ t.summary=t.resultLegs.map(l=>l.match+' '+l.score+' '+l.status).join(' | ');
+ t.limitTag=t.summary;return;
+ }
+if (matchesTeams(t.title)) {
             if (t.score !== info.score) changed++; t.score = info.score;
             const nextSt = evaluatePickAgainstScore(t.market, info, t.status);
             const mapped = mapStatusToTab(nextSt, 'futdia');
@@ -1999,14 +2009,14 @@
           for(const g of data.games)changed+=applyScoreInfoToAllTabs(g);
           result={changed,sources:data.sources,finals:data.games.length,providers:['Arquivo de placares GitHub'],updated:data.updated};
         }catch(err){console.warn('Servidor de placares:',err);result=await fetchLiveEspnScoreboard();}
-        if(!result.sources){showToast('V22: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
+        if(!result.sources){showToast('V23: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
         saveHub();renderCurrentTab();
         const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
         localStorage.setItem('megadicas-results-refresh',stamp);
         document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
         document.getElementById('resultsRefreshStamp').textContent += ' | '+result.finals+' placares lidos; '+result.changed+' alterações';
-        showToast('V22: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
-      } catch(e){console.error(e);showToast('V22: '+String(e.message||e));}
+        showToast('V23: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
+      } catch(e){console.error(e);showToast('V23: '+String(e.message||e));}
       finally{btn.disabled=false;}
     }
 
