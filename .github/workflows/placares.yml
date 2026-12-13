@@ -1,0 +1,50 @@
+name: Atualizar placares
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+  push:
+    paths:
+      - '.github/workflows/placares.yml'
+permissions:
+  contents: write
+concurrency: placares
+jobs:
+  scores:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import json, urllib.request, datetime, concurrent.futures
+          from zoneinfo import ZoneInfo
+          now=datetime.datetime.now(ZoneInfo('America/Sao_Paulo'))
+          start=(now-datetime.timedelta(days=7)).strftime('%Y%m%d')
+          end=now.strftime('%Y%m%d')
+          leagues=['soccer/'+x for x in 'eng.1 esp.1 ita.1 ger.1 fra.1 bra.1 bra.2 por.1 ned.1 arg.1 mex.1 usa.1 uefa.champions uefa.europa eng.2 esp.2 ita.2 ger.2 fra.2 bel.1 tur.1'.split()]+['basketball/nba']
+          def fetch(league):
+              url='https://site.api.espn.com/apis/site/v2/sports/'+league+'/scoreboard?dates='+start+'-'+end+'&limit=1000'
+              try:
+                  with urllib.request.urlopen(url,timeout=20) as r: data=json.load(r)
+                  out=[]
+                  for e in data['events']:
+                      c=e['competitions'][0]
+                      if c['status']['type']['name']!='STATUS_FINAL': continue
+                      h=next(t for t in c['competitors'] if t['homeAway']=='home')
+                      a=next(t for t in c['competitors'] if t['homeAway']=='away')
+                      home,away=int(h['score']),int(a['score'])
+                      out.append(dict(date=datetime.datetime.fromisoformat(e['date'].replace('Z','+00:00')).astimezone(ZoneInfo('America/Sao_Paulo')).date().isoformat(),matchKey=h['team']['shortDisplayName']+' x '+a['team']['shortDisplayName'],score=f'{home}-{away}',home=home,away=away,totalGoals=home+away))
+                  return out
+              except Exception as e:
+                  print(league,str(e)); return None
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: results=list(pool.map(fetch,leagues))
+          valid=[r for r in results if r is not None]
+          if not valid: raise RuntimeError('Nenhuma liga respondeu')
+          with open('placares.json','w') as f: json.dump(dict(updated=now.isoformat(),sources=len(valid),games=[g for r in valid for g in r]),f)
+          PY
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add placares.json
+          git diff --cached --quiet || git commit -m 'Atualizar placares'
+          git push
