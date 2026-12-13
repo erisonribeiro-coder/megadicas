@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-12T23:00:00-03:00",
+  "updated": "2026-12-13T02:41:42.917Z",
   "sources": 3,
   "providers": [
     "Agência CH",
@@ -206,6 +206,51 @@
       "home": 2,
       "away": 0,
       "totalGoals": 2
+    },
+    {
+      "date": "2026-12-12",
+      "matchKey": "Wolves x Millwall",
+      "home": 1,
+      "away": 1,
+      "score": "1-1",
+      "totalGoals": 2,
+      "source": "LiveScore / OsMeusResultados"
+    },
+    {
+      "date": "2026-12-12",
+      "matchKey": "Las Palmas x Celta Vigo B",
+      "home": 1,
+      "away": 1,
+      "score": "1-1",
+      "totalGoals": 2,
+      "source": "LiveScore / OsMeusResultados"
+    },
+    {
+      "date": "2026-12-12",
+      "matchKey": "Gamba Osaka x Verdy",
+      "home": 1,
+      "away": 0,
+      "score": "1-0",
+      "totalGoals": 1,
+      "source": "LiveScore / OsMeusResultados"
+    },
+    {
+      "date": "2026-12-12",
+      "matchKey": "Zurich x Grasshoppers",
+      "home": 2,
+      "away": 2,
+      "score": "2-2",
+      "totalGoals": 4,
+      "source": "LiveScore / OsMeusResultados"
+    },
+    {
+      "date": "2026-12-12",
+      "matchKey": "Stuttgart x Union Berlin",
+      "home": 2,
+      "away": 1,
+      "score": "2-1",
+      "totalGoals": 3,
+      "source": "LiveScore / OsMeusResultados"
     }
   ]
 }
