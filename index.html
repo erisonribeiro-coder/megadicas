@@ -1787,6 +1787,10 @@
         const ck = normMatchKey(candidate);
         if (!ck) return false;
         if (key && ck === key) return true;
+        const clean = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(fc|cf|sc|afc|club)\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+        const split = v => String(v).split(/\s+(?:x|vs\.?|×)\s+/i).map(clean);
+        const x=split(candidate), y=split(info.matchKey);
+        if(x.length===2 && y.length===2 && x.every((v,i)=>v.length>=3 && v===y[i]))return true;
         
         return false;
       };
@@ -1893,7 +1897,7 @@
         'https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/scoreboard',
         'https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard'
       ];
-      const brDate = value => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
+      const brDate = value => {const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
       const today=brDate(Date.now());
       const yesterday=brDate(Date.now()-86400000);
       const tomorrow=brDate(Date.now()+86400000);
@@ -1959,6 +1963,22 @@
         }
       }
       if(alternativeOK){sources++;providers.push('TheSportsDB');}
+      let openOK=false;
+      await Promise.allSettled(['bl1','bl2','bl3'].map(async league=>{
+        const year=Number(today.slice(0,4))-(Number(today.slice(5,7))<7?1:0);
+        const resp=await fetch('https://api.openligadb.de/getmatchdata/'+league+'/'+year,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+        if(!resp.ok)return;
+        const games=await resp.json();if(!Array.isArray(games))return;openOK=true;
+        for(const g of games){
+          if(!g.matchIsFinished||!g.matchDateTimeUTC)continue;
+          const date=brDate(g.matchDateTimeUTC);if(date!==today&&date!==yesterday)continue;
+          const f=(g.matchResults||[]).find(x=>x.resultTypeID===2);
+          if(!f||!g.team1?.teamName||!g.team2?.teamName||!Number.isInteger(f.pointsTeam1)||!Number.isInteger(f.pointsTeam2))continue;
+          const home=f.pointsTeam1,away=f.pointsTeam2;finals++;
+          liveUpdates+=applyScoreInfoToAllTabs({date,matchKey:g.team1.teamName+' x '+g.team2.teamName,score:home+'-'+away,home,away,totalGoals:home+away});
+        }
+      }));
+      if(openOK){sources++;providers.push('OpenLigaDB');}
       return {changed:liveUpdates,sources,finals,providers};
     }
 
@@ -1969,12 +1989,12 @@
       showToast('Buscando resultados na internet...');
       try {
         const result=await fetchLiveEspnScoreboard();
-        if(!result.sources){showToast('Nenhuma fonte respondeu: ESPN e TheSportsDB.');return;}
+        if(!result.sources){showToast('V18: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
         saveHub();renderCurrentTab();
         const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
         localStorage.setItem('megadicas-results-refresh',stamp);
         document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
-        showToast('Consulta concluída: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
+        showToast('V18: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
       } catch(e){showToast('Falha na atualização dos resultados.');}
       finally{btn.disabled=false;}
     }
