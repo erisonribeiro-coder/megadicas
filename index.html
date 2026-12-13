@@ -1783,20 +1783,13 @@
       const t1 = parts[0] ? parts[0].trim() : '';
       const t2 = parts[1] ? parts[1].trim() : '';
 
-      const matchesTeams = (candidate) => {
-        const ck = normMatchKey(candidate);
-        if (!ck) return false;
-        
-        const clean = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(fc|cf|sc|afc|club)\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-        const split = v => String(v).split(/\s+(?:x|vs\.?|×)\s+/i).map(clean);
-        const x=split(candidate), y=split(info.matchKey);
-        const same=(v,w)=>{if(v===w)return v.length>=3;const alias=z=>z.replace(/\b(?:sociedade esportiva|se|football club|football|club|fc)\b/g,'').replace(/\s+/g,' ').trim();return alias(v)===alias(w)&&alias(v).length>=4;};
-        if(x.length===2 && y.length===2 && x.every((v,i)=>same(v,y[i])))return true;
-        
-        return false;
-      };
-
-      Object.entries(hub.guia.days || {}).forEach(([day,d]) => { if(dateKey(day)!==info.date)return;
+      const matchesTeams = candidate => {
+ const clean=v=>{let k=String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\([^)]*\)/g,'').replace(/\b(fc|cf|sc|afc|club|se)\b/g,'').replace(/[^a-z0-9]/g,'');return ({wolverhamptonwanderers:'wolves',wolverhampton:'wolves',tokyoverdy:'verdy',goaheadeagles:'gaeagles',sportingcp:'sporting',parissaintgermain:'psg',vfbstuttgart:'stuttgart',grasshopperclubzurich:'grasshoppers',grasshopper:'grasshoppers',udlaspalmas:'laspalmas',mancity:'manchestercity',borussiadortmund:'dortmund',mamelodisundowns:'mamelodi'})[k]||k;};
+ const split=v=>String(v||'').split(/\s+(?:x|vs\.?|×)\s+/i).map(clean);
+ const x=split(candidate),y=split(info.matchKey);
+ return x.length===2&&y.length===2&&x.every((v,i)=>v.length>=3&&v===y[i]);
+ };
+ Object.entries(hub.guia.days || {}).forEach(([day,d]) => { if(dateKey(day)!==info.date)return;
         (d.tickets || []).forEach(t => {
           (t.legs || []).forEach(l => {
             if (matchesTeams(l.label)) {
@@ -1852,7 +1845,7 @@ if (matchesTeams(t.title)) {
         (t.legs || []).forEach(l => {
           if (matchesTeams(l.match)) {
             if (l.score !== info.score) changed++; l.score = info.score;
-            const nextSt = evaluatePickAgainstScore(l.market, info, l.status);
+            const nextSt = evaluatePickAgainstScore(l.market || l.pick || l.option, info, l.status);
             if (l.status !== nextSt) { l.status = nextSt; changed++; }
           }
         });
@@ -1995,7 +1988,7 @@ if (matchesTeams(t.title)) {
 
     async function autoUpdateAllResults() {
       const btn=document.getElementById('resultsRefreshButton');
-      if(btn.disabled)return;
+      if(!btn||btn.disabled)return;
       btn.disabled=true;
       showToast('Buscando resultados na internet...');
       try {
@@ -2006,17 +1999,17 @@ if (matchesTeams(t.title)) {
           const data=await resp.json();
           if(!Array.isArray(data.games)||!data.sources||!Number.isFinite(Date.parse(data.updated)))throw Error('Arquivo indisponível ou desatualizado');
           let changed=0;
-          for(const g of data.games)changed+=applyScoreInfoToAllTabs(g);
+          for(const g of data.games){try{changed+=applyScoreInfoToAllTabs(g);}catch(e){console.error('Falha no confronto',g.matchKey,e);}}
           result={changed,sources:data.sources,finals:data.games.length,providers:['Arquivo de placares GitHub'],updated:data.updated};
         }catch(err){console.warn('Servidor de placares:',err);result=await fetchLiveEspnScoreboard();}
-        if(!result.sources){showToast('V23: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
+        if(!result.sources){showToast('V24: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
         saveHub();renderCurrentTab();
         const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
         localStorage.setItem('megadicas-results-refresh',stamp);
         document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
         document.getElementById('resultsRefreshStamp').textContent += ' | '+result.finals+' placares lidos; '+result.changed+' alterações';
-        showToast('V23: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
-      } catch(e){console.error(e);showToast('V23: '+String(e.message||e));}
+        showToast('V24: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
+      } catch(e){console.error(e);showToast('V24: '+String(e.message||e));}
       finally{btn.disabled=false;}
     }
 
@@ -3567,5 +3560,6 @@ for (const tab of ["guia","enkis"]) {
 }
 })();
 </script>
+<script>window.addEventListener('load',()=>{const b=document.getElementById('resultsRefreshButton');if(b){b.textContent='Atualizar V24';autoUpdateAllResults();}});</script>
 </body>
 </html>
