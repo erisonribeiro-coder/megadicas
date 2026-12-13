@@ -1750,33 +1750,32 @@
     };
 
     function evaluatePickAgainstScore(pickStr, info, currentStatus) {
-      const p = String(pickStr || '').toLowerCase();
-      if (!info) return currentStatus;
-      if (p.includes('over 1.5') || p.includes('+1.5') || p.includes('over 0.5')) {
-        return info.totalGoals > (p.includes('0.5') ? 0.5 : 1.5) ? 'GREEN' : 'RED';
-      }
-      if (p.includes('under 3.5')) {
-        return info.totalGoals < 3.5 ? 'GREEN' : 'RED';
-      }
-      if (p.includes('btts') || p.includes('ambas marcam') || p.includes('gg')) {
-        return (info.home > 0 && info.away > 0) ? 'GREEN' : 'RED';
-      }
-      if (p.includes('1x')) {
-        return info.home >= info.away ? 'GREEN' : 'RED';
-      }
-      if (p.includes('x2')) {
-        return info.away >= info.home ? 'GREEN' : 'RED';
-      }
-      if (p.includes('celtics ml')) {
-        return info.away > info.home ? 'GREEN' : 'RED';
-      }
-      if (p.includes('vence') || p.includes('ml')) {
-        return info.home > info.away ? 'GREEN' : 'RED';
-      }
-      return currentStatus;
-    }
+ const p=String(pickStr||'').toLowerCase().replace(/\(@[^)]*\)/g,'').replace(/,/g,'.');
+ if(!info||!Number.isFinite(info.home)||!Number.isFinite(info.away))return currentStatus;
+ const h=info.home,a=info.away; const checks=[];
+ if(/\b(ht|qualify|ah)\b|linha principal/.test(p))return currentStatus;
+ const team=p.match(/\b([12])\s*->\s*(over|under)\s*(\d+(?:\.\d+)?)/);
+ if(team){const n=team[1]==='1'?h:a;return (team[2]==='over'?n>Number(team[3]):n<Number(team[3]))?'GREEN':'RED';}
+ for(const m of p.matchAll(/\b(over|under)\s*(\d+(?:\.\d+)?)/g))checks.push(m[1]==='over'?h+a>Number(m[2]):h+a<Number(m[2]));
+ if(/\b1x\b/.test(p))checks.push(h>=a);
+ if(/\bx2\b/.test(p))checks.push(a>=h);
+ if(/\bbtts\b|ambas marcam|\bgg\b/.test(p))checks.push(h>0&&a>0);
+ if(/^\s*1\s*(?:\/\s*ft|\(casa\)|$)/.test(p))checks.push(h>a);
+ if(/\b(vence|ml)\b/.test(p)&&!/ou empate/.test(p)){
+ const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
+ const teams=String(info.matchKey||'').split(/\s+(?:x|vs\.?)\s+/i).map(norm);
+ const name=norm(p.split(/\b(?:vence|ml)\b/)[0]);
+ if(teams.length!==2||!name)return currentStatus;
+ const hits=teams.map(t=>t===name||t.split(' ').includes(name)||t.endsWith(' '+name));
+ if(hits[0]===hits[1])return currentStatus;
+ checks.push(hits[0]?h>a:a>h);
+ }
+ if(!checks.length)return currentStatus;
+ if(/\s\/\s/.test(p)&&checks.length>1&&checks.some(Boolean)&&!checks.every(Boolean))return currentStatus;
+ return (/\bou\s+over\b/.test(p)?checks.some(Boolean):checks.every(Boolean))?'GREEN':'RED';
+ }
 
-    function applyScoreInfoToAllTabs(info) {
+ function applyScoreInfoToAllTabs(info) {
       let changed = 0;
       const dateKey=v=>{const m=String(v||'').match(/^(\d{2})\/(\d{2})\/(\d{4})/);return m?m[3]+'-'+m[2]+'-'+m[1]:String(v||'').slice(0,10);};
       const key = normMatchKey(info.matchKey || '');
@@ -1870,7 +1869,7 @@
       });
 
       if (hub.top && hub.top.tickets) {
-        (hub.top.tickets || []).forEach(t => { if(dateKey(t.date)!==info.date && dateKey(t.isoDate)!==info.date)return;
+        (hub.top.tickets || []).forEach(t => { if(dateKey(t.date)!==info.date && dateKey(t.isoDate)!==info.date && !String(t.dateLabel||'').includes(info.date.slice(8,10)+'/'+info.date.slice(5,7)))return;
           (t.matches || []).forEach(m => {
             if (matchesTeams(m.home + ' x ' + m.away)) {
               if (m.score !== info.score) changed++; m.score = info.score;
@@ -2000,14 +1999,14 @@
           for(const g of data.games)changed+=applyScoreInfoToAllTabs(g);
           result={changed,sources:data.sources,finals:data.games.length,providers:['Arquivo de placares GitHub'],updated:data.updated};
         }catch(err){console.warn('Servidor de placares:',err);result=await fetchLiveEspnScoreboard();}
-        if(!result.sources){showToast('V21: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
+        if(!result.sources){showToast('V22: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
         saveHub();renderCurrentTab();
         const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
         localStorage.setItem('megadicas-results-refresh',stamp);
         document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
         document.getElementById('resultsRefreshStamp').textContent += ' | '+result.finals+' placares lidos; '+result.changed+' alterações';
-        showToast('V21: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
-      } catch(e){console.error(e);showToast('V21: '+String(e.message||e));}
+        showToast('V22: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
+      } catch(e){console.error(e);showToast('V22: '+String(e.message||e));}
       finally{btn.disabled=false;}
     }
 
