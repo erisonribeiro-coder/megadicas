@@ -1,0 +1,196 @@
+{
+  "jogos": [
+    {
+      "data": "2026-12-13",
+      "horario": "08:15",
+      "mandante": "PSV",
+      "visitante": "Telstar"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "08:30",
+      "mandante": "Lazio",
+      "visitante": "Roma"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "10:00",
+      "mandante": "Atlético de Madrid",
+      "visitante": "Valencia"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "10:30",
+      "mandante": "Groningen",
+      "visitante": "Feyenoord"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "11:00",
+      "mandante": "Brighton",
+      "visitante": "Everton"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "11:00",
+      "mandante": "Sunderland",
+      "visitante": "Nottingham Forest"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "11:00",
+      "mandante": "Arsenal",
+      "visitante": "Bournemouth"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "11:00",
+      "mandante": "Inter de Milão",
+      "visitante": "Torino"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "11:00",
+      "mandante": "Lorient",
+      "visitante": "Lille"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "11:30",
+      "mandante": "Mainz",
+      "visitante": "Freiburg"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "12:00",
+      "mandante": "Rangers",
+      "visitante": "Hibernian"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "12:15",
+      "mandante": "Deportivo La Coruña",
+      "visitante": "Athletic Bilbao"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "13:00",
+      "mandante": "Fenerbahçe",
+      "visitante": "Trabzonspor"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "13:15",
+      "mandante": "Rennes",
+      "visitante": "Monaco"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "13:30",
+      "mandante": "Hoffenheim",
+      "visitante": "Bayern de Munique"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "13:30",
+      "mandante": "Coventry City",
+      "visitante": "Aston Villa"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "14:00",
+      "mandante": "Parma",
+      "visitante": "Fiorentina"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "14:30",
+      "mandante": "Real Sociedad",
+      "visitante": "Getafe"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "16:00",
+      "mandante": "Crystal Palace",
+      "visitante": "Manchester United"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "16:45",
+      "mandante": "Napoli",
+      "visitante": "Milan"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "16:45",
+      "mandante": "Lyon",
+      "visitante": "Olympique de Marseille"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "17:00",
+      "mandante": "Real Madrid",
+      "visitante": "Osasuna"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "17:30",
+      "mandante": "Porto",
+      "visitante": "Estrela Amadora"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "17:00",
+      "mandante": "Celtics",
+      "visitante": "Nets"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "17:30",
+      "mandante": "Raptors",
+      "visitante": "Thunder"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "19:00",
+      "mandante": "Pistons",
+      "visitante": "Pacers"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "20:00",
+      "mandante": "Rockets",
+      "visitante": "Chicago Bulls"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "21:00",
+      "mandante": "Clippers",
+      "visitante": "Spurs"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "23:00",
+      "mandante": "Pelicans",
+      "visitante": "Kings"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "15:00",
+      "mandante": "Browns",
+      "visitante": "Falcons"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "15:00",
+      "mandante": "Jets",
+      "visitante": "Broncos"
+    },
+    {
+      "data": "2026-12-13",
+      "horario": "15:00",
+      "mandante": "Bengals",
+      "visitante": "Chiefs"
+    }
+  ]
+}
