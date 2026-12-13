@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-13T02:41:42.917Z",
+  "updated": "2026-12-12T23:59:00-03:00",
   "sources": 3,
   "providers": [
     "Agência CH",
@@ -209,15 +209,6 @@
     },
     {
       "date": "2026-12-12",
-      "matchKey": "Wolves x Millwall",
-      "home": 1,
-      "away": 1,
-      "score": "1-1",
-      "totalGoals": 2,
-      "source": "LiveScore / OsMeusResultados"
-    },
-    {
-      "date": "2026-12-12",
       "matchKey": "Las Palmas x Celta Vigo B",
       "home": 1,
       "away": 1,
@@ -251,6 +242,33 @@
       "score": "2-1",
       "totalGoals": 3,
       "source": "LiveScore / OsMeusResultados"
+    },
+    {
+      "date": "2026-12-12",
+      "matchKey": "Oriente Petrolero x Real Oruro",
+      "home": 2,
+      "away": 1,
+      "score": "2-1",
+      "totalGoals": 3,
+      "source": "LiveScore / 365Scores"
+    },
+    {
+      "date": "2026-12-12",
+      "matchKey": "Winterthur x Kriens",
+      "home": 4,
+      "away": 0,
+      "score": "4-0",
+      "totalGoals": 4,
+      "source": "LiveScore"
+    },
+    {
+      "date": "2026-12-12",
+      "matchKey": "Wolves x Millwall",
+      "home": 1,
+      "away": 1,
+      "score": "1-1",
+      "totalGoals": 2,
+      "source": "Tahminal"
     }
   ]
 }
