@@ -1988,14 +1988,23 @@
       btn.disabled=true;
       showToast('Buscando resultados na internet...');
       try {
-        const result=await fetchLiveEspnScoreboard();
-        if(!result.sources){showToast('V18: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
+        let result;
+        try {
+          const resp=await fetch('https://raw.githubusercontent.com/erisonribeiro-coder/megadicas/main/placares.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(12000)});
+          if(!resp.ok)throw Error('HTTP '+resp.status);
+          const data=await resp.json();
+          if(!Array.isArray(data.games)||!data.sources||!Number.isFinite(Date.parse(data.updated))||Date.now()-Date.parse(data.updated)>7200000)throw Error('Arquivo indisponível ou desatualizado');
+          let changed=0;
+          for(const g of data.games)changed+=applyScoreInfoToAllTabs(g);
+          result={changed,sources:data.sources,finals:data.games.length,providers:['ESPN via GitHub'],updated:data.updated};
+        }catch(err){console.warn('Servidor de placares:',err);result=await fetchLiveEspnScoreboard();}
+        if(!result.sources){showToast('V19: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
         saveHub();renderCurrentTab();
         const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
         localStorage.setItem('megadicas-results-refresh',stamp);
         document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
-        showToast('V18: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
-      } catch(e){showToast('Falha na atualização dos resultados.');}
+        showToast('V19: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
+      } catch(e){console.error(e);showToast('V19: '+String(e.message||e));}
       finally{btn.disabled=false;}
     }
 
