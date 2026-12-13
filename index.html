@@ -1778,6 +1778,7 @@
 
     function applyScoreInfoToAllTabs(info) {
       let changed = 0;
+      const dateKey=v=>{const m=String(v||'').match(/^(\d{2})\/(\d{2})\/(\d{4})/);return m?m[3]+'-'+m[2]+'-'+m[1]:String(v||'').slice(0,10);};
       const key = normMatchKey(info.matchKey || '');
       const parts = key.split(/\s+x\s+|\s+vs\s+/);
       const t1 = parts[0] ? parts[0].trim() : '';
@@ -1786,20 +1787,21 @@
       const matchesTeams = (candidate) => {
         const ck = normMatchKey(candidate);
         if (!ck) return false;
-        if (key && ck === key) return true;
+        
         const clean = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(fc|cf|sc|afc|club)\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
         const split = v => String(v).split(/\s+(?:x|vs\.?|×)\s+/i).map(clean);
         const x=split(candidate), y=split(info.matchKey);
-        if(x.length===2 && y.length===2 && x.every((v,i)=>v.length>=3 && v===y[i]))return true;
+        const same=(v,w)=>{if(v===w)return v.length>=3;const alias=z=>z.replace(/\b(?:sociedade esportiva|se|football club|football|club|fc)\b/g,'').replace(/\s+/g,' ').trim();return alias(v)===alias(w)&&alias(v).length>=4;};
+        if(x.length===2 && y.length===2 && x.every((v,i)=>same(v,y[i])))return true;
         
         return false;
       };
 
-      Object.entries(hub.guia.days || {}).forEach(([day,d]) => { if(day!==info.date)return;
+      Object.entries(hub.guia.days || {}).forEach(([day,d]) => { if(dateKey(day)!==info.date)return;
         (d.tickets || []).forEach(t => {
           (t.legs || []).forEach(l => {
             if (matchesTeams(l.label)) {
-              l.score = info.score;
+              if (l.score !== info.score) changed++; l.score = info.score;
               const nextSt = evaluatePickAgainstScore(l.pick, info, l.status);
               if (l.status !== nextSt) { l.status = nextSt; changed++; }
             }
@@ -1812,14 +1814,14 @@
         });
         (d.singles || []).forEach(s => {
           if (matchesTeams(s.label)) {
-            s.score = info.score;
+            if (s.score !== info.score) changed++; s.score = info.score;
             const nextSt = evaluatePickAgainstScore(s.pick, info, s.status);
             if (s.status !== nextSt) { s.status = nextSt; changed++; }
           }
         });
         (d.analyses || []).forEach(a => {
           if (matchesTeams(a.teams)) {
-            a.score = info.score;
+            if (a.score !== info.score) changed++; a.score = info.score;
             const nextSt = evaluatePickAgainstScore(a.pick, info, a.status);
             if (a.status !== nextSt) { a.status = nextSt; changed++; }
           }
@@ -1827,9 +1829,9 @@
       });
 
       Object.values(hub.futdia.banks || {}).forEach(bk => {
-        (bk.tickets || []).forEach(t => { if(t.date!==info.date)return;
+        (bk.tickets || []).forEach(t => { if(dateKey(t.date)!==info.date)return;
           if (matchesTeams(t.title)) {
-            t.score = info.score;
+            if (t.score !== info.score) changed++; t.score = info.score;
             const nextSt = evaluatePickAgainstScore(t.market, info, t.status);
             const mapped = mapStatusToTab(nextSt, 'futdia');
             if (t.status !== mapped) { t.status = mapped; changed++; }
@@ -1837,10 +1839,10 @@
         });
       });
 
-      (hub.enkis.tickets || []).forEach(t => { if(enkisTicketDate(t)!==info.date)return;
+      (hub.enkis.tickets || []).forEach(t => { if(dateKey(enkisTicketDate(t))!==info.date)return;
         (t.legs || []).forEach(l => {
           if (matchesTeams(l.match)) {
-            l.score = info.score;
+            if (l.score !== info.score) changed++; l.score = info.score;
             const nextSt = evaluatePickAgainstScore(l.market, info, l.status);
             if (l.status !== nextSt) { l.status = nextSt; changed++; }
           }
@@ -1852,10 +1854,10 @@
         }
       });
 
-      (hub.mega.tickets || []).forEach(t => { if(megaTicketDate(t)!==info.date)return;
+      (hub.mega.tickets || []).forEach(t => { if(dateKey(megaTicketDate(t))!==info.date)return;
         (t.matches || []).forEach(m => {
           if (matchesTeams(m.home + ' x ' + m.away)) {
-            m.score = info.score;
+            if (m.score !== info.score) changed++; m.score = info.score;
             const nextSt = evaluatePickAgainstScore(m.pickLabel + ' ' + m.market, info, m.status);
             if (m.status !== nextSt) { m.status = nextSt; changed++; }
           }
@@ -1868,10 +1870,10 @@
       });
 
       if (hub.top && hub.top.tickets) {
-        (hub.top.tickets || []).forEach(t => { if(t.date!==info.date && t.isoDate!==info.date)return;
+        (hub.top.tickets || []).forEach(t => { if(dateKey(t.date)!==info.date && dateKey(t.isoDate)!==info.date)return;
           (t.matches || []).forEach(m => {
             if (matchesTeams(m.home + ' x ' + m.away)) {
-              m.score = info.score;
+              if (m.score !== info.score) changed++; m.score = info.score;
               const nextSt = evaluatePickAgainstScore(m.pickLabel + ' ' + m.market, info, m.status);
               if (m.status !== nextSt) { m.status = nextSt; changed++; }
             }
@@ -1996,15 +1998,16 @@
           if(!Array.isArray(data.games)||!data.sources||!Number.isFinite(Date.parse(data.updated)))throw Error('Arquivo indisponível ou desatualizado');
           let changed=0;
           for(const g of data.games)changed+=applyScoreInfoToAllTabs(g);
-          result={changed,sources:data.sources,finals:data.games.length,providers:['ESPN via GitHub'],updated:data.updated};
+          result={changed,sources:data.sources,finals:data.games.length,providers:['Arquivo de placares GitHub'],updated:data.updated};
         }catch(err){console.warn('Servidor de placares:',err);result=await fetchLiveEspnScoreboard();}
-        if(!result.sources){showToast('V20: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
+        if(!result.sources){showToast('V21: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
         saveHub();renderCurrentTab();
         const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
         localStorage.setItem('megadicas-results-refresh',stamp);
         document.getElementById('resultsRefreshStamp').textContent='Consulta de resultados: '+stamp;
-        showToast('V20: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
-      } catch(e){console.error(e);showToast('V20: '+String(e.message||e));}
+        document.getElementById('resultsRefreshStamp').textContent += ' | '+result.finals+' placares lidos; '+result.changed+' alterações';
+        showToast('V21: '+result.changed+' alterações; '+result.finals+' partidas encerradas; '+result.providers.join(', ')+' responderam.');
+      } catch(e){console.error(e);showToast('V21: '+String(e.message||e));}
       finally{btn.disabled=false;}
     }
 
