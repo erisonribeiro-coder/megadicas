@@ -1,0 +1,103 @@
+{
+  "jogos": [
+    {
+      "data": "2026-12-13",
+      "mandante": "Real Madrid",
+      "visitante": "Osasuna",
+      "mercado": "1 / FT",
+      "liga": "La Liga",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-13",
+      "mandante": "Arsenal",
+      "visitante": "Bournemouth",
+      "mercado": "1 -> over 0.5",
+      "liga": "Premier League",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-13",
+      "mandante": "Nagoya Grampus",
+      "visitante": "Mito",
+      "mercado": "1 -> over 0.5",
+      "liga": "J1 League",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-13",
+      "mandante": "Ajax",
+      "visitante": "Cambuur",
+      "mercado": "1X / FT",
+      "liga": "Eredivisie",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-13",
+      "mandante": "Porto",
+      "visitante": "Estrela",
+      "mercado": "1 / FT",
+      "liga": "Liga Portugal",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-13",
+      "mandante": "Fredrikstad",
+      "visitante": "Molde",
+      "mercado": "over 1.5",
+      "liga": "Eliteserien",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-13",
+      "mandante": "Bodrumspor",
+      "visitante": "Igdir FK",
+      "mercado": "over 1.5",
+      "liga": "1. Lig",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-13",
+      "mandante": "Sion",
+      "visitante": "Basel",
+      "mercado": "1 -> over 0.5",
+      "liga": "Super League",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-13",
+      "mandante": "New England",
+      "visitante": "Charlotte",
+      "mercado": "1 -> over 0.5",
+      "liga": "MLS",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-13",
+      "mandante": "Vancouver",
+      "visitante": "St. Louis",
+      "mercado": "1 -> over 0.5",
+      "liga": "MLS",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-13",
+      "mandante": "Hearts",
+      "visitante": "Motherwell",
+      "mercado": "1 -> over 0.5",
+      "liga": "Premiership",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    }
+  ]
+}
