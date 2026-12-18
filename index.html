@@ -1998,7 +1998,9 @@ if (matchesTeams(t.title)) {
 }
 
 async function autoUpdateAllResults() {
- applyEnkisVerifiedV25();renderCurrentTab();
+ applyEnkisVerifiedV25();
+ applyScoreInfoToAllTabs({date:'2026-12-18',matchKey:'Kasimpasa x Fenerbahce',score:'0-0',home:0,away:0,totalGoals:0});
+ saveHub();renderCurrentTab();
       const btn=document.getElementById('resultsRefreshButton');
       if(!btn||btn.disabled)return;
       btn.disabled=true;
@@ -2015,6 +2017,7 @@ async function autoUpdateAllResults() {
           result={changed,sources:data.sources,finals:data.games.length,providers:['Arquivo de placares GitHub'],updated:data.updated};
         }catch(err){console.warn('Servidor de placares:',err);result=await fetchLiveEspnScoreboard();}
         if(!result.sources){showToast('V25: nenhuma fonte respondeu (ESPN, TheSportsDB, OpenLigaDB).');return;}
+        result.changed += applyScoreInfoToAllTabs({date:'2026-12-18',matchKey:'Kasimpasa x Fenerbahce',score:'0-0',home:0,away:0,totalGoals:0});
         saveHub();renderCurrentTab();
         const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
         localStorage.setItem('megadicas-results-refresh',stamp);
