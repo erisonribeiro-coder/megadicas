@@ -5227,6 +5227,20 @@
       return `ROI ${pct >= 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')}%`;
     }
 
+    function financialMultipleOdd(legs) {
+      if(!Array.isArray(legs)||!legs.length)return 0;
+      var product=1;
+      for(var l of legs){
+        var st=String(l.status||'').toUpperCase();
+        if(/^(VOID|PUSH|REFUND|ANULADO|DEVOLVIDO)$/.test(st))continue;
+        if(/^(HALF_WIN|HALF_LOSS|HALF_WON|HALF_LOST|MEIO_GREEN|MEIO_RED)$/.test(st))return 0;
+        var odd=Number(String(l.odd??'').replace(',','.'));
+        if(!Number.isFinite(odd)||odd<=1)return 0;
+        product*=odd;
+      }
+      return Number.isFinite(product)?product:0;
+    }
+
     function collectFinancialEntries() {
       var allEntries = [];
       var missingOddGreens = 0;
@@ -5242,13 +5256,13 @@
         var stk = Number(stake);
         var validStake = stake!=null && stake!=='' && Number.isFinite(stk) && stk>=0;
         if(!validStake) stk=0;
-        var od = Number(odd) || 0;
+        var od = Number(String(odd??'').replace(',','.')) || 0;
         var validOdd = Number.isFinite(od) && od > 1.0001;
         if (isG && !validOdd) missingOddGreens++;
         if (!dateKey) missingDateCount++;
 
         var isVoid = /^(VOID|PUSH|REFUND|ANULADO|DEVOLVIDO)$/.test(st);
-        var needsReview = !validStake || (isG && !validOdd);
+        var needsReview = !validStake || (isG && !validOdd) || /^(HALF_WIN|HALF_LOSS|HALF_WON|HALF_LOST|MEIO_GREEN|MEIO_RED)$/.test(st);
         if(needsReview){isG=false;isR=false;isP=true;}
         else if(isVoid){isP=false;}
         var net = 0;
@@ -5273,7 +5287,7 @@
       if (hub.guia && hub.guia.days) {
         Object.entries(hub.guia.days).forEach(([dk, d]) => {
           (d.tickets || []).forEach(t => {
-            var od = guiaCalcOdd(t);
+            var od = financialMultipleOdd(t.legs);
             pushEntry('TV', dk, t.stake, od, t.status, t.title, t.id);
           });
           (d.singles || []).forEach(s => {
@@ -5314,7 +5328,7 @@
       if (hub.mega && hub.mega.tickets) {
         hub.mega.tickets.forEach(t => {
           var dk = t.date || megaTicketDate(t);
-          var od = megaCalcOdd(t);
+          var od = financialMultipleOdd(t.matches);
           pushEntry('MegaMultiplas', dk, t.stake, od, t.status, t.title, t.id);
         });
       }
@@ -5323,7 +5337,7 @@
       if (hub.top && hub.top.tickets) {
         hub.top.tickets.forEach(t => {
           var dk = t.date || topTicketDate(t);
-          var od = topCalcOdd(t);
+          var od = financialMultipleOdd(t.matches);
           pushEntry('Top', dk, t.stake, od, t.status, t.title, t.id);
         });
       }
