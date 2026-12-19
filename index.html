@@ -2367,7 +2367,7 @@
             status: 'PENDING',
             matches: [
               { id: 'fp18_1', time: '16:45', league: 'Serie A · ESPN 1', home: 'Lecce', away: 'Inter', market: 'OVER 1.5', pickLabel: 'OVER 1.5 · Mais de 1.5 Gols (Enkis usa X2/FT)', odd: 1.26, score: '', status: 'PENDING', reason: 'Mesmo jogo do Enkis (Lecce x Inter) com mercado distinto (Over 1.5 Gols).' },
-              { id: 'fp18_2', time: '16:30', league: 'Bundesliga · sportv', home: 'Bayern de Munique', away: 'Werder Bremen', market: '1', pickLabel: '1 · Bayern Vence (Enkis usa 1X/FT)', odd: 1.24, score: '', status: 'PENDING', reason: 'Mesmo jogo do Enkis com mercado distinto (Vitória Simples).' },
+              { id: 'fp18_2', time: '16:30', league: 'Bundesliga · sportv', home: 'Bayern de Munique', away: 'Werder Bremen', market: '1', pickLabel: '1 · Bayern Vence (Enkis usa 1X/FT)', odd: 1.24, score: '2-0', status: 'GREEN', reason: 'Mesmo jogo do Enkis com mercado distinto (Vitória Simples).' },
               { id: 'fp18_3', time: '14:00', league: 'Süper Lig · Disney+1', home: 'Kasimpasa', away: 'Fenerbahce', market: 'X2', pickLabel: 'X2 · Fenerbahce ou Empate (Enkis usa 2 -> over 0.5)', odd: 1.29, score: '', status: 'PENDING', reason: 'Mesmo jogo do Enkis com mercado distinto (Dupla Chance X2).' },
               { id: 'fp18_4', time: 'Sex 18/12', league: 'Eerste Divise', home: 'Waalwijk', away: 'Jong Ajax', market: 'OVER 2.5', pickLabel: 'OVER 2.5 · Mais de 2.5 Gols (Enkis usa Over 1.5)', odd: 1.82, score: '', status: 'PENDING', reason: 'Linha estendida de gols na Eerste Divise.' }
             ]
@@ -6599,6 +6599,10 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
       applyDec17VerifiedResults();
       applyDec18EnkisScreenshotsStatus();
       applyDec18VerifiedResults();
+      (hub.mega.tickets || []).filter(t=>megaTicketDate(t)==='2026-12-18').forEach(t=>{
+        (t.matches||[]).forEach(m=>{if(m.id==='fp18_2' && String(m.market).trim()==='1' && m.score==='2-0')m.status='GREEN';});
+        if(t.matches?.length && t.matches.every(m=>m.status==='GREEN'))t.status='GREEN';
+      });
       if (!hub.globalDate) hub.globalDate = '2026-12-16';
       if (hub.activeTab === 'enkis') renderEnkis();
       else if (hub.activeTab === 'mega') renderMega();
