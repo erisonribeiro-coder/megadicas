@@ -6474,6 +6474,43 @@
       }
     }
 
+    function auditDuplicateMarkets(date) {
+      var entries = [];
+      function marketKey(raw) {
+        var p = String(raw || '').replace(/\([^)]*\)/g, '').toLowerCase().replace(/,/g,'.').trim();
+        if (/^(?:[^&+]* )?(x2|2x)$/.test(p)) return 'x2';
+        if (/^(?:[^&+]* )?1x$/.test(p)) return '1x';
+        return p.replace(/\s+/g,' ');
+      }
+      function add(tab, fixture, market) {
+        if (fixture && market) entries.push({tab:tab,fixture:fixture,market:marketKey(market)});
+      }
+      var day = hub.guia.days[date];
+      (day && day.tickets || []).forEach(t => { if ((t.legs || []).length > 1) t.legs.forEach(l => add('TV Guia',l.label,l.pick)); });
+      (hub.enkis.tickets || []).filter(t => enkisTicketDate(t) === date).forEach(t => { if ((t.legs || []).length > 1) t.legs.forEach(l => add('Enkis',l.match,l.market)); });
+      (hub.mega.tickets || []).filter(t => megaTicketDate(t) === date).forEach(t => { if ((t.matches || []).length > 1) t.matches.forEach(m => add('MegaMúltiplas',m.home+' x '+m.away,m.market || m.pickLabel)); });
+      var duplicates = [];
+      entries.forEach((e,i) => entries.slice(0,i).forEach(p => { if (p.market === e.market && sameFixture(p.fixture,e.fixture)) duplicates.push([p,e]); }));
+      return duplicates;
+    }
+    function renderDuplicateAudit() {
+      var button = document.getElementById('btnAtualizar');
+      if (!button) return;
+      var audit = document.getElementById('duplicateAuditButton');
+      if (!audit) {
+        audit = document.createElement('button');
+        audit.id = 'duplicateAuditButton';
+        audit.type = 'button';
+        audit.className = 'hub-mini-btn';
+        button.insertAdjacentElement('afterend',audit);
+      }
+      var duplicates = auditDuplicateMarkets(hub.globalDate);
+      audit.textContent = duplicates.length ? '⚠ Duplicidades: '+duplicates.length : '✓ Sem duplicidades detectadas';
+      audit.onclick = function() {
+        alert(duplicates.length ? duplicates.map(pair => pair[0].fixture+' · '+pair[0].market+'\n'+pair[0].tab+' / '+pair[1].tab).join('\n\n') : 'Nenhuma duplicidade detectada nas múltiplas desta data. TOP excluída da conferência.');
+      };
+    }
+
     function renderCurrentTab() {
       migrateHubData();
       stripWomensMatchesFromHub();
@@ -6490,6 +6527,7 @@
       else if (hub.activeTab === 'gestao') renderGestao();
       else renderGuia();
       updateGlobalTotalProfit();
+      renderDuplicateAudit();
     }
 
     try {
