@@ -3276,7 +3276,7 @@
         var statusName = comp.status && comp.status.type && comp.status.type.name ? comp.status.type.name : '';
         var statusState = comp.status && comp.status.type && comp.status.type.state ? comp.status.type.state : '';
         var completed = Boolean(comp.status && comp.status.type && comp.status.type.completed);
-        if (!completed && statusState !== 'in' && statusState !== 'post' && statusName !== 'STATUS_IN_PROGRESS' && statusName !== 'STATUS_HALFTIME' && statusName !== 'STATUS_FULL_TIME' && statusName !== 'STATUS_FINAL') continue;
+        if (!completed || /CANCEL|POSTPON|ABANDON|SUSPEND/i.test(statusName)) continue;
 
         var homeComp = comp.competitors.find(c => c.homeAway === 'home') || comp.competitors[0];
         var awayComp = comp.competitors.find(c => c.homeAway === 'away') || comp.competitors[1];
@@ -3376,7 +3376,7 @@
         var matches = Array.isArray(lg.matches) ? lg.matches : [];
         for (var m of matches) {
           var st = m.status || {};
-          if (!st.started && !st.finished) continue;
+          if (!st.finished || st.cancelled || st.canceled || st.postponed) continue;
           var hName = (m.home && (m.home.name || m.home.longName)) || '';
           var aName = (m.away && (m.away.name || m.away.longName)) || '';
           var hScore = Number(m.home && m.home.score);
@@ -3475,24 +3475,6 @@
       }
 
 
-      // 1b. Flashscore feed check (direct + proxy fallback)
-      try {
-        var fsUrl = `https://www.flashscore.com.br/`;
-        var fsProxy1 = `https://api.allorigins.win/raw?url=${encodeURIComponent(fsUrl)}`;
-        var fsProxy2 = `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(fsUrl)}`;
-        var fsSettled = await Promise.allSettled([
-          fetchTextSafe(fsUrl, 4000),
-          fetchTextSafe(fsProxy1, 4500),
-          fetchTextSafe(fsProxy2, 4500)
-        ]);
-        for (var fRes of fsSettled) {
-          if (fRes.status !== 'fulfilled' || !fRes.value) continue;
-          var parsedFs = parseFlashscoreFeed(fRes.value);
-          liveUpdates += parsedFs.updates;
-          eventsChecked += parsedFs.checked;
-        }
-      } catch (e) {}
-
       // 2. FotMob multi-league feed (direct + CORS proxy) for cups & lower divisions
       var fotmobDates = [yyyymmdd, prevYyyymmdd];
       var fotmobUrls = [];
@@ -3509,22 +3491,6 @@
         liveUpdates += parsedFm.updates;
         eventsChecked += parsedFm.checked;
       }
-
-      // 3. TheSportsDB + Dongqiudi schedule feed fallback
-      if (eventsChecked === 0 || liveUpdates === 0) {
-        var sdb1 = await fetchTheSportsDbScoreboard(yyyymmdd);
-        liveUpdates += sdb1.updates;
-        eventsChecked += sdb1.checked;
-      }
-      try {
-        var dqUrl = `https://m.dongqiudi.com/en/nba/schedule/${dateDash}`;
-        var dqHtml = await fetchTextSafe(dqUrl, 4000);
-        if (dqHtml) {
-          var parsedDq = parseFlashscoreFeed(dqHtml);
-          liveUpdates += parsedDq.updates;
-          eventsChecked += parsedDq.checked;
-        }
-      } catch (e) {}
 
       // 4. ESPN via CORS proxy fallback if direct ESPN requests were blocked on mobile WebView
       if (eventsChecked === 0) {
@@ -3605,7 +3571,7 @@
       // Auto-fetch real odds from The Odds API if API key is saved
       var oddsApplied = 0;
       var savedApiKey = (typeof localStorage !== 'undefined' && localStorage.getItem(ODDS_API_KEY_STORAGE)) || '';
-      if (savedApiKey.trim()) {
+      if (!silent && savedApiKey.trim()) {
         oddsApplied = await fetchRealOddsWithKey(savedApiKey.trim());
       }
 
@@ -6535,6 +6501,26 @@
         if (p) p.classList.toggle('active', t === initialTab);
       });
       renderCurrentTab();
+      (function setupAutoResults() {
+        var lastCheck = 0;
+        var button = document.getElementById('btnAtualizar');
+        if (!button) return;
+        var toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'hub-mini-btn';
+        var enabled = localStorage.getItem('megadicas_auto_results') !== 'off';
+        function label() { toggle.textContent = enabled ? 'Auto: ON' : 'Auto: OFF'; }
+        function tick() {
+          if (!enabled || document.hidden || __isUpdatingResults || Date.now() - lastCheck < 300000) return;
+          lastCheck = Date.now();
+          autoUpdateAllResults(true);
+        }
+        toggle.onclick = function() { enabled = !enabled; localStorage.setItem('megadicas_auto_results', enabled ? 'on' : 'off'); label(); if (enabled) tick(); };
+        label();
+        button.insertAdjacentElement('afterend', toggle);
+        setInterval(tick, 300000);
+        document.addEventListener('visibilitychange', tick);
+      })();
     } catch (e) {
       var fallbackPanel = document.getElementById('panel-guia');
       if (fallbackPanel) {
