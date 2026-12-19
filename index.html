@@ -3108,6 +3108,7 @@
 
     function applyScoreInfoToAllTabs(info) {
       var changed = 0;
+      var eligible = st => !window.megadicasPendingOnly || !/^(GREEN|RED|WON|LOST|VOID|PUSH|REFUND|ANULADO|DEVOLVIDO)$/i.test(String(st||''));
       var dateKey = info.dateKey || hub.globalDate;
       if (!dateKey) return 0;
       var matchesTeams = (candidate) => sameFixture(info.matchKey, candidate);
@@ -3115,27 +3116,27 @@
       Object.entries(hub.guia.days || {}).filter(([dk]) => dk === dateKey).forEach(([dk,d]) => {
         (d.tickets || []).forEach(t => {
           (t.legs || []).forEach(l => {
-            if (matchesTeams(l.label)) {
+            if (eligible(l.status) && matchesTeams(l.label)) {
               if (l.score !== info.score) { l.score = info.score; changed++; }
               var nextSt = evaluatePickAgainstScore(l.pick, info, l.status, l.label);
               if (l.status !== nextSt) { l.status = nextSt; changed++; }
             }
           });
-          if (t.legs && t.legs.length) {
+          if (eligible(t.status) && t.legs && t.legs.length) {
             if (t.legs.some(x => x.status === 'RED')) t.status = 'RED';
             else if (t.legs.every(x => x.status === 'GREEN')) t.status = 'GREEN';
             else t.status = 'PEND';
           }
         });
         (d.singles || []).forEach(s => {
-          if (matchesTeams(s.label)) {
+          if (eligible(s.status) && matchesTeams(s.label)) {
             if (s.score !== info.score) { s.score = info.score; changed++; }
             var nextSt = evaluatePickAgainstScore(s.pick, info, s.status, s.label);
             if (s.status !== nextSt) { s.status = nextSt; changed++; }
           }
         });
         (d.analyses || []).forEach(a => {
-          if (matchesTeams(a.teams)) {
+          if (eligible(a.status) && matchesTeams(a.teams)) {
             if (a.score !== info.score) { a.score = info.score; changed++; }
             var nextSt = evaluatePickAgainstScore(a.pick, info, a.status, a.teams);
             if (a.status !== nextSt) { a.status = nextSt; changed++; }
@@ -3145,6 +3146,7 @@
 
       Object.values(hub.futdia.banks || {}).forEach(bk => {
         (bk.tickets || []).filter(t => (t.date || resolveItemDateKey((t.dateLabel || '')+' '+t.title+' '+t.id,'')) === dateKey).forEach(t => {
+          if(!eligible(t.status))return;
           var legs = String(t.market || '').split('+');
           if (legs.length === 1 && matchesTeams(t.title)) {
             if (t.score !== info.score) { t.score = info.score; changed++; }
@@ -3177,13 +3179,13 @@
 
       (hub.enkis.tickets || []).filter(t => enkisTicketDate(t) === dateKey).forEach(t => {
         (t.legs || []).forEach(l => {
-          if (matchesTeams(l.match)) {
+          if (eligible(l.status) && matchesTeams(l.match)) {
             if (l.score !== info.score) { l.score = info.score; changed++; }
             var nextSt = evaluatePickAgainstScore(l.market, info, l.status, l.match);
             if (l.status !== nextSt) { l.status = nextSt; changed++; }
           }
         });
-        if (t.legs && t.legs.length) {
+        if (eligible(t.status) && t.legs && t.legs.length) {
           if (t.legs.some(x => x.status === 'RED')) t.status = 'RED';
           else if (t.legs.every(x => x.status === 'GREEN')) t.status = 'GREEN';
           else t.status = 'PENDENTE';
@@ -3193,13 +3195,13 @@
       (hub.mega.tickets || []).filter(t => megaTicketDate(t) === dateKey).forEach(t => {
         (t.matches || []).forEach(m => {
           var fix = m.home + ' x ' + m.away;
-          if (matchesTeams(fix)) {
+          if (eligible(m.status) && matchesTeams(fix)) {
             if (m.score !== info.score) { m.score = info.score; changed++; }
             var nextSt = evaluatePickAgainstScore((m.market || m.pickLabel), info, m.status, fix);
             if (m.status !== nextSt) { m.status = nextSt; changed++; }
           }
         });
-        if (t.matches && t.matches.length) {
+        if (eligible(t.status) && t.matches && t.matches.length) {
           if (t.matches.some(x => x.status === 'RED')) t.status = 'RED';
           else if (t.matches.every(x => x.status === 'GREEN')) t.status = 'GREEN';
           else t.status = 'PENDING';
@@ -3210,13 +3212,13 @@
         (hub.top.tickets || []).filter(t => topTicketDate(t) === dateKey).forEach(t => {
           (t.matches || []).forEach(m => {
             var fix = m.home + ' x ' + m.away;
-            if (matchesTeams(fix)) {
+            if (eligible(m.status) && matchesTeams(fix)) {
               if (m.score !== info.score) { m.score = info.score; changed++; }
               var nextSt = evaluatePickAgainstScore((m.market || m.pickLabel), info, m.status, fix);
               if (m.status !== nextSt) { m.status = nextSt; changed++; }
             }
           });
-          if (t.matches && t.matches.length) {
+          if (eligible(t.status) && t.matches && t.matches.length) {
             if (t.matches.some(x => x.status === 'RED')) t.status = 'RED';
             else if (t.matches.every(x => x.status === 'GREEN')) t.status = 'GREEN';
             else t.status = 'PENDING';
@@ -3547,6 +3549,7 @@
     async function autoUpdateAllResults(silent) {
       if (__isUpdatingResults) return;
       __isUpdatingResults = true;
+      window.megadicasPendingOnly = Boolean(silent);
       var btn = document.getElementById('btnAtualizar');
       if (btn) btn.textContent = '⏳ Atualizando...';
       if (!silent) showToast('Buscando placares e odds na internet...');
@@ -3606,6 +3609,7 @@
       } finally {
         persistHubNow();
         __isUpdatingResults = false;
+        window.megadicasPendingOnly = false;
         if (btn) btn.textContent = '🔄 Atualizar';
       }
     }
