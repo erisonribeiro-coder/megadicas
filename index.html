@@ -625,7 +625,6 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       </div>
       <div class="hub-actions">
         <button type="button" class="hub-mini-btn" id="btnAtualizar" onclick="autoUpdateAllResults()">🔄 Atualizar</button>
-        <button type="button" class="hub-mini-btn" onclick="openOddsApiModal()">📈 Odds API</button>
         <button type="button" class="hub-mini-btn" onclick="openBackupModal()">💾 Backup</button>
         <span class="hub-mini-btn" id="cloudScoresStatus" style="cursor:default" aria-live="polite">☁ Aguardando consulta</span>
         <span class="hub-mini-btn" id="globalTotalProfitPill" style="cursor:default;font-weight:800;">R$ 0,00</span>
@@ -3605,12 +3604,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
         eventsChecked += liveRes.eventsChecked || 0;
         updatedCount = liveUpdates;
 
-      // Auto-fetch real odds from The Odds API if API key is saved
+      // Odds registradas permanecem inalteradas.
       var oddsApplied = 0;
-      var savedApiKey = (typeof localStorage !== 'undefined' && localStorage.getItem(ODDS_API_KEY_STORAGE)) || '';
-      if (!silent && savedApiKey.trim()) {
-        oddsApplied = await fetchRealOddsWithKey(savedApiKey.trim());
-      }
+
 
         saveHub();
         renderCurrentTab();
