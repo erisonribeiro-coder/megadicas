@@ -3078,12 +3078,13 @@
 
     function evaluatePickAgainstScore(pickStr, info, currentStatus, fixtureLabel) {
       var p = String(pickStr || '').replace(/\([^)]*\bEnkis\b[^)]*\)/gi, '').toLowerCase();
-      if (!info) return currentStatus;
+      if (!info || !Number.isInteger(info.home) || !Number.isInteger(info.away) || info.home<0 || info.away<0) return currentStatus;
+      if (/\b(ht|1º tempo|primeiro tempo|half time)\b/i.test(p)) return currentStatus;
 
       if (p.includes('1 -> over 0.5')) return info.home >= 1 ? 'GREEN' : 'RED';
       if (p.includes('2 -> over 0.5')) return info.away >= 1 ? 'GREEN' : 'RED';
-      if (p.includes('1 -> under 3.5')) return info.totalGoals < 3.5 ? 'GREEN' : 'RED';
-      if (p.includes('2 -> under 3.5')) return info.totalGoals < 3.5 ? 'GREEN' : 'RED';
+      if (p.includes('1 -> under 3.5')) return info.home < 3.5 ? 'GREEN' : 'RED';
+      if (p.includes('2 -> under 3.5')) return info.away < 3.5 ? 'GREEN' : 'RED';
       if (p.includes('over 2.5') || p.includes('+2.5')) return info.totalGoals > 2.5 ? 'GREEN' : 'RED';
       if (p.includes('over 1.5') || p.includes('+1.5')) return info.totalGoals > 1.5 ? 'GREEN' : 'RED';
       if (p.includes('under 3.5')) return info.totalGoals < 3.5 ? 'GREEN' : 'RED';
@@ -3092,7 +3093,7 @@
       }
       if (p.includes('1x')) return info.home >= info.away ? 'GREEN' : 'RED';
       if (p.includes('x2')) return info.away >= info.home ? 'GREEN' : 'RED';
-      if (p.includes('-1 ah')) return (info.home - info.away) > 1 ? 'GREEN' : 'RED';
+      if (p.includes('-1 ah')) return currentStatus; // Handicap asiático exige lado e tratamento de devolução.
 
       if (p.includes('vence') || p.includes('ml')) {
         var [t1, t2] = splitFixtureTeams(fixtureLabel || '');
