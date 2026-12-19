@@ -603,6 +603,7 @@
 html[data-theme="dark"] .score-in {background:#202c40!important;color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important;opacity:1!important;}
 html[data-theme="dark"] .leg-teams,html[data-theme="dark"] .card-sub strong {color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important;}
 html[data-theme="dark"] .modal-card,html[data-theme="dark"] .btn-mini:not(.g-on):not(.r-on):not(.p-on),html[data-theme="dark"] .btn-st:not(.g-on):not(.r-on):not(.p-on){background:#182235!important;color:#f1f5f9!important;}
+.score-display{width:72px;box-sizing:border-box;text-align:center;font-weight:800;font-size:13px;padding:4px 6px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--text);margin-bottom:3px}.leg-ctrl{display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:4px}html[data-theme="dark"] .score-display{background:#202c40!important;color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important}
 </style>
   <meta name="theme-color" content="#2563EB" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -4367,11 +4368,12 @@ html[data-theme="dark"] .modal-card,html[data-theme="dark"] .btn-mini:not(.g-on)
         var legsHtml = t.legs.map((l, i) => `
           <div class="leg-box">
             <div class="leg-info">
-              <div class="leg-teams">${l.match} (${l.score || '—'})</div>
+              <div class="leg-teams">${l.match}</div>
               <div class="leg-meta">${l.time} · ${l.league} · Odd ${l.legOdd}</div>
               <div class="leg-pick">📌 ${l.market}</div>
             </div>
             <div class="leg-ctrl">
+              <div class="score-display">${l.score || "—"}</div>
               <div class="grp-mini">
                 <button type="button" class="btn-mini ${l.status === 'GREEN' ? 'g-on' : ''}" onclick="enkisSetLegStatus('${t.id}',${i},'GREEN')">G</button>
                 <button type="button" class="btn-mini ${l.status === 'RED' ? 'r-on' : ''}" onclick="enkisSetLegStatus('${t.id}',${i},'RED')">R</button>
@@ -4563,11 +4565,12 @@ html[data-theme="dark"] .modal-card,html[data-theme="dark"] .btn-mini:not(.g-on)
         var matchesHtml = t.matches.map(m => `
           <div class="leg-box">
             <div class="leg-info">
-              <div class="leg-teams">${m.home} x ${m.away} ${m.score ? '(' + m.score + ')' : ''}</div>
+              <div class="leg-teams">${m.home} x ${m.away}</div>
               <div class="leg-meta">${m.time} · ${m.league} · Odd ${Number(m.odd).toFixed(2).replace('.', ',')}</div>
               <div class="leg-pick">📌 ${m.pickLabel}</div>
             </div>
             <div class="leg-ctrl">
+              <div class="score-display">${m.score || "—"}</div>
               <div class="grp-mini">
                 <button type="button" class="btn-mini ${m.status === 'GREEN' ? 'g-on' : ''}" onclick="megaSetMatchStatus('${t.id}','${m.id}','GREEN')">G</button>
                 <button type="button" class="btn-mini ${m.status === 'RED' ? 'r-on' : ''}" onclick="megaSetMatchStatus('${t.id}','${m.id}','RED')">R</button>
@@ -4852,7 +4855,7 @@ html[data-theme="dark"] .modal-card,html[data-theme="dark"] .btn-mini:not(.g-on)
                 <span class="badge b-purple">${m.sourceTab || 'Top Seleção'}</span>
                 <span class="badge b-gray">${m.time} · ${m.league}</span>
               </div>
-              <div class="leg-teams">${m.home} x ${m.away} ${m.score ? '(' + m.score + ')' : ''}</div>
+              <div class="leg-teams">${m.home} x ${m.away}</div>
               <div class="leg-pick">📌 ${m.pickLabel} · Odd ${Number(m.odd).toFixed(2).replace('.', ',')}</div>
               ${m.reason ? `<div class="reason-box">${m.reason}</div>` : ''}
             </div>
