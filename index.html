@@ -6713,7 +6713,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
  (hub.activeTab==='guia'?tv:ek).forEach(a=>{const row=document.createElement('div');row.className='leg-box';row.style.padding='10px';const b=document.createElement('strong');b.textContent=a[0];const p=document.createElement('div');p.textContent=a[1];row.append(b,p);card.appendChild(row);});panel.appendChild(card);
 }
 
-    function applyDec19VerifiedResults(){const rows=[["Brentford x Newcastle",1,4],["Bournemouth x Coventry",1,1],["Leeds x Fulham",3,0],["Manchester City x Hull City",2,1],["Liverpool x Tottenham",2,1],["Sevilla x Racing Santander",4,0],["Birmingham x West Ham",0,2],["Sassuolo x Parma",4,1]];for(const [matchKey,home,away] of rows){applyScoreInfoToAllTabs({dateKey:'2026-12-19',matchKey,home,away,score:home+'-'+away,totalGoals:home+away});}}
+    function applyDec19VerifiedResults(){const rows=[["Middlesbrough x Portsmouth",1,0],["Southampton x Blackburn",3,2],["Brentford x Newcastle",1,4],["Bournemouth x Coventry",1,1],["Leeds x Fulham",3,0],["Manchester City x Hull City",2,1],["Liverpool x Tottenham",2,1],["Sevilla x Racing Santander",4,0],["Birmingham x West Ham",0,2],["Sassuolo x Parma",4,1]];for(const [matchKey,home,away] of rows){applyScoreInfoToAllTabs({dateKey:'2026-12-19',matchKey,home,away,score:home+'-'+away,totalGoals:home+away});}}
 function renderCurrentTab() {
       migrateHubData();
       stripWomensMatchesFromHub();
