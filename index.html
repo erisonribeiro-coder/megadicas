@@ -604,6 +604,7 @@ html[data-theme="dark"] .score-in {background:#202c40!important;color:#f1f5f9!im
 html[data-theme="dark"] .leg-teams,html[data-theme="dark"] .card-sub strong {color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important;}
 html[data-theme="dark"] .modal-card,html[data-theme="dark"] .btn-mini:not(.g-on):not(.r-on):not(.p-on),html[data-theme="dark"] .btn-st:not(.g-on):not(.r-on):not(.p-on){background:#182235!important;color:#f1f5f9!important;}
 .score-display{width:72px;box-sizing:border-box;text-align:center;font-weight:800;font-size:13px;padding:4px 6px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--text);margin-bottom:3px}.leg-ctrl{display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:4px}html[data-theme="dark"] .score-display{background:#202c40!important;color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important}
+html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}.score-display,.score-in{font-variant-numeric:tabular-nums}.stat-row{overflow-wrap:anywhere}
 </style>
   <meta name="theme-color" content="#2563EB" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -2566,6 +2567,8 @@ html[data-theme="dark"] .modal-card,html[data-theme="dark"] .btn-mini:not(.g-on)
     function showToast(msg) {
       var el = document.getElementById('toast');
       el.textContent = msg;
+      (window.megadicasNotices ||= []).unshift({time:new Date().toLocaleTimeString('pt-BR'),msg:String(msg)});
+      window.megadicasNotices=window.megadicasNotices.slice(0,50);
       el.classList.add('show');
       clearTimeout(window.__toastT);
       window.__toastT = setTimeout(() => el.classList.remove('show'), 2000);
@@ -5427,6 +5430,31 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
         weeklyFinancialSummary([{dateKey:'2026-12-18',net:5,stake:10}],'2026-12-18')[6].net===5
       ];return {passed:checks.filter(Boolean).length,total:checks.length};
     }
+
+    function historicalLegStats(){
+      var rows=[], seen=new Set();
+      function add(tab,date,fixture,league,market,status){
+        var st=String(status||'').toUpperCase();if(!/^(GREEN|RED|WON|LOST)$/.test(st))return;
+        var k=JSON.stringify([tab,date,fixture,normalizeNewMarket(market)]);if(seen.has(k))return;seen.add(k);
+        rows.push({tab,league:String(league||'Não informado'),market:normalizeNewMarket(market)||'Não informado',green:/^(GREEN|WON)$/.test(st)});
+      }
+      Object.entries(hub.guia.days||{}).forEach(([d,v])=>(v.tickets||[]).forEach(t=>(t.legs||[]).forEach(l=>add('TV',d,l.label,l.league,l.pick,l.status))));
+      (hub.enkis.tickets||[]).forEach(t=>(t.legs||[]).forEach(l=>add('Fut Enkis',enkisTicketDate(t),l.match,l.league,l.market,l.status)));
+      (hub.mega.tickets||[]).forEach(t=>(t.matches||[]).forEach(m=>add('MegaMultiplas',megaTicketDate(t),m.home+' x '+m.away,m.league,m.market||m.pickLabel,m.status)));
+      return rows;
+    }
+    function historicalStatsHtml(filter){
+      var rows=historicalLegStats().filter(r=>filter==='ALL'||r.tab===filter);
+      function esc(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+      function group(key,title){var g=new Map();rows.forEach(r=>{var v=g.get(r[key])||{n:0,g:0};v.n++;v.g+=Number(r.green);g.set(r[key],v);});return '<div class="card"><div class="card-title">'+title+'</div><div class="card-sub">Seleções encerradas registradas; TOP excluído para evitar repetição. Não representa lucro nem previsão.</div>'+Array.from(g).sort((a,b)=>b[1].n-a[1].n).map(([k,v])=>'<div class="stat-row"><span>'+esc(k)+'</span><strong>'+v.g+'/'+v.n+' ('+Math.round(v.g/v.n*100)+'%)</strong></div>').join('')+'</div>';}
+      return group('league','Histórico por campeonato')+group('market','Histórico por mercado');
+    }
+    function cumulativeHistoryHtml(entries){
+      var d=new Map();entries.filter(e=>!e.isP&&/^\d{4}-\d{2}-\d{2}$/.test(e.dateKey)).forEach(e=>d.set(e.dateKey,(d.get(e.dateKey)||0)+e.net));var total=0;
+      var rows=Array.from(d).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>({k,v:total+=v}));var max=Math.max(1,...rows.map(r=>Math.abs(r.v)));
+      return '<div class="card"><div class="card-title">Evolução do lucro acumulado</div><div class="card-sub">Resultado registrado, sem presumir banca inicial.</div>'+rows.slice(-30).map(r=>'<div class="stat-row"><span>'+r.k.slice(5)+'</span><div style="flex:1;margin:0 8px;height:8px;background:var(--sub)"><div style="height:8px;width:'+Math.abs(r.v)/max*100+'%;background:var(--'+(r.v>=0?'green':'red')+')"></div></div><strong>'+fmtSigned(r.v)+'</strong></div>').join('')+'</div>';
+    }
+
     function renderGestao() {
       if (!hub.gestao) hub.gestao = { tabFilter: 'ALL', selectedCalDay: '2026-12-12', dailyGoal: 30, dailyStop: 25 };
       var gs = hub.gestao;
@@ -5525,7 +5553,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
       }).join('');
 
       // Calendário interativo (toque no dia)
-      var selectedCalDay = gs.selectedCalDay || '2026-12-12';
+      var selectedCalDay = (gs.selectedCalDay || '').startsWith(monthPrefix) ? gs.selectedCalDay : todayKey;
       var calCellsHtml = '';
       for (var dayNum = 1; dayNum <= new Date(Number(monthPrefix.slice(0,4)),Number(monthPrefix.slice(5,7)),0).getDate(); dayNum++) {
         var dd = String(dayNum).padStart(2, '0');
@@ -5608,7 +5636,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
       var selfTest=megadicasSelfTest();
       var testHtml='<div class="card"><div class="card-title">Verificação automática</div>'+selfTest.passed+'/'+selfTest.total+' testes internos aprovados</div>';
       var dailySummary = `<div class="card"><div class="card-title">Resumo diário</div><div>${dailyRows.length} registros · ${dailyRows.filter(e=>e.isG).length} Green · ${dailyRows.filter(e=>e.isR).length} Red · ${dailyRows.filter(e=>e.isP).length} pendentes</div><div>Valor registrado: ${fmtBRL(dailyRows.reduce((a,e)=>a+e.stake,0))} · Saldo apurado: ${fmtSigned(dailyRows.reduce((a,e)=>a+e.net,0))}</div><button class="hub-mini-btn" onclick="exportMegadicasCSV()">Exportar CSV</button></div>`;
-      document.getElementById('panel-gestao').innerHTML = `${dailySummary}${weeklyHtml}${chartHtml}${rankHtml}${auditHtml}${monthHtml}${testHtml}
+      document.getElementById('panel-gestao').innerHTML = `${dailySummary}${weeklyHtml}${chartHtml}${cumulativeHistoryHtml(entries)}${historicalStatsHtml(activeFilter)}${rankHtml}${auditHtml}${monthHtml}${testHtml}
         <div class="card">
           <div class="card-title">📊 Gestão Geral</div>
           <div class="card-sub">Valores registrados, sem estimar odds ausentes. Não altera bilhetes existentes.</div>
@@ -5678,7 +5706,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
         </div>
 
         <div class="card">
-          <div class="card-title">Calendário de resultados · 2026-12</div>
+          <div class="card-title">Calendário de resultados · ${monthPrefix}</div>
           <div class="card-sub">Toque em qualquer dia para ver o detalhamento por aba.</div>
           <div class="cal-grid">
             ${calCellsHtml}
@@ -6640,6 +6668,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
         var q=document.createElement('button');q.type='button';q.className='hub-mini-btn';q.textContent='Pesquisar';
         q.onclick=function(){var term=prompt('Pesquisar time ou bilhete nos registros financeiros');if(!term)return;renderGestao();var rows=(window.megadicasReportEntries||[]).filter(e=>String(e.label).toLowerCase().includes(term.toLowerCase()));alert(rows.length?rows.slice(0,40).map(e=>e.dateKey+' · '+e.tabName+' · '+e.label+' · '+fmtSigned(e.net)).join('\n'):'Nenhum registro encontrado');};
         b.insertAdjacentElement('afterend',q);
+        var notices=document.createElement('button');notices.className='hub-mini-btn';notices.textContent='Notificações';notices.onclick=()=>alert((window.megadicasNotices||[]).map(n=>n.time+' · '+n.msg).join('\n')||'Nenhuma notificação nesta sessão.');q.insertAdjacentElement('afterend',notices);
         var live=document.createElement('button');live.type='button';live.className='hub-mini-btn';live.textContent='Ao vivo';
         live.onclick=function(){var games=Array.from((window.megadicasLiveGames||new Map()).values());if(!games.length){alert('Nenhum jogo em andamento recebido na última consulta.');return;}var filter=prompt('Filtrar campeonato (vazio para todos)','');if(filter===null)return;games=games.filter(g=>g.league.toLowerCase().includes(filter.toLowerCase()));alert(games.slice(0,60).map(g=>g.league+' · '+g.name+' · '+g.score+' · '+g.clock).join('\n')||'Nenhum jogo encontrado');};
         q.insertAdjacentElement('afterend',live);
@@ -6647,7 +6676,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
         verify.onclick=async function(){verify.disabled=true;try{var result=await independentScoreAudit(hub.globalDate);alert(!result.available?'Segunda fonte indisponível. Nenhum resultado alterado.':result.rows.length?'ESPN x TheSportsDB\n'+result.rows.map(r=>(r.agree?'OK ':'DIVERGÊNCIA ')+r.name+' · '+r.primary+' / '+r.secondary).join('\n'):'Nenhum confronto final correspondente nas duas fontes.');}finally{verify.disabled=false;}};
         live.insertAdjacentElement('afterend',verify);
       })();
-      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
       (function setupTheme(){
         var b=document.createElement('button');b.type='button';b.className='hub-mini-btn';
         function apply(dark){document.documentElement.dataset.theme=dark?'dark':'light';b.textContent=dark?'☀ Claro':'☾ Escuro';}
