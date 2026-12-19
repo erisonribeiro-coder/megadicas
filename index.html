@@ -6453,7 +6453,19 @@
 
     function auditDuplicateMarkets(date) {
       var entries = [];
-      function marketKey(raw) {
+      function add(tab, fixture, market) {
+        if (fixture && market) entries.push({tab:tab,fixture:fixture,market:normalizeNewMarket(market)});
+      }
+      var day = hub.guia.days[date];
+      (day && day.tickets || []).forEach(t => { if ((t.legs || []).length > 1) t.legs.forEach(l => add('TV Guia',l.label,l.pick)); });
+      (hub.enkis.tickets || []).filter(t => enkisTicketDate(t) === date).forEach(t => { if ((t.legs || []).length > 1) t.legs.forEach(l => add('Enkis',l.match,l.market)); });
+      (hub.mega.tickets || []).filter(t => megaTicketDate(t) === date).forEach(t => { if ((t.matches || []).length > 1) t.matches.forEach(m => add('MegaMúltiplas',m.home+' x '+m.away,m.market || m.pickLabel)); });
+      if (arguments[1] === true) return entries;
+      var duplicates = [];
+      entries.forEach((e,i) => entries.slice(0,i).forEach(p => { if (p.market === e.market && sameFixture(p.fixture,e.fixture)) duplicates.push([p,e]); }));
+      return duplicates;
+    }
+      function normalizeNewMarket(raw) {
         var p = String(raw || '').replace(/\([^)]*\bEnkis\b[^)]*\)/gi,'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/,/g,'.').trim();
         p = p.replace(/\s*\/\s*ft$/,'').replace(/\s+/g,' ').trim();
         if (/^(x2|2x)$/.test(p)) return 'x2';
@@ -6464,16 +6476,19 @@
         if (team) return 'team '+team[1]+' '+team[2]+' '+Number(team[3]);
         return p;
       }
-      function add(tab, fixture, market) {
-        if (fixture && market) entries.push({tab:tab,fixture:fixture,market:marketKey(market)});
+    function validateNewMultiple(date, tab, legs) {
+      if (tab === 'TOP') return [];
+      var existing = auditDuplicateMarkets(date,true);
+      var conflicts = [];
+      var seen = existing.slice();
+      for (var leg of legs) {
+        var fixture = leg.fixture, market = normalizeNewMarket(leg.market);
+        if (!fixture || !market) { conflicts.push('Jogo ou mercado ausente'); continue; }
+        var match = seen.find(p=>p.market===market && sameFixture(p.fixture,fixture));
+        if(match) conflicts.push(fixture+' · '+market+' · '+match.tab);
+        seen.push({fixture:fixture,market:market,tab:tab});
       }
-      var day = hub.guia.days[date];
-      (day && day.tickets || []).forEach(t => { if ((t.legs || []).length > 1) t.legs.forEach(l => add('TV Guia',l.label,l.pick)); });
-      (hub.enkis.tickets || []).filter(t => enkisTicketDate(t) === date).forEach(t => { if ((t.legs || []).length > 1) t.legs.forEach(l => add('Enkis',l.match,l.market)); });
-      (hub.mega.tickets || []).filter(t => megaTicketDate(t) === date).forEach(t => { if ((t.matches || []).length > 1) t.matches.forEach(m => add('MegaMúltiplas',m.home+' x '+m.away,m.market || m.pickLabel)); });
-      var duplicates = [];
-      entries.forEach((e,i) => entries.slice(0,i).forEach(p => { if (p.market === e.market && sameFixture(p.fixture,e.fixture)) duplicates.push([p,e]); }));
-      return duplicates;
+      return conflicts;
     }
     function renderDuplicateAudit() {
       var button = document.getElementById('btnAtualizar');
@@ -6485,6 +6500,19 @@
         audit.type = 'button';
         audit.className = 'hub-mini-btn';
         button.insertAdjacentElement('afterend',audit);
+      }
+      var check = document.getElementById('preflightMultiple');
+      if (!check) {
+        check=document.createElement('button');check.id='preflightMultiple';check.className='hub-mini-btn';check.textContent='Validar novo bilhete';
+        audit.insertAdjacentElement('afterend',check);
+        check.onclick=function(){
+          var raw=prompt('Informe os jogos do novo bilhete, um por linha, no formato: Time A x Time B | Mercado');
+          if(raw===null)return;
+          var legs=raw.split(/\r?\n/).filter(x=>x.trim()).map(x=>{var p=x.split('|');return {fixture:(p[0]||'').trim(),market:(p[1]||'').trim()};});
+          if(legs.length<2){alert('Informe pelo menos dois jogos.');return;}
+          var conflicts=validateNewMultiple(hub.globalDate,'Novo bilhete',legs);
+          alert(conflicts.length?'REPROVADO na validação:\n'+conflicts.join('\n'):'Nenhuma duplicidade detectada. Bilhete não cadastrado.');
+        };
       }
       var duplicates = auditDuplicateMarkets(hub.globalDate);
       audit.textContent = duplicates.length ? '⚠ Duplicidades: '+duplicates.length : '✓ Sem duplicidades detectadas';
