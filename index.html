@@ -339,7 +339,7 @@
       font-size: 11px;
       font-weight: 800;
       text-align: center;
-      background: #FFFFFF;
+      background: var(--surface);
       color: var(--text);
     }
 
@@ -599,6 +599,10 @@
     html[data-theme="dark"] .score-in { background:var(--surface); color:var(--text); border-color:var(--border-strong); -webkit-text-fill-color:var(--text); }
     html[data-theme="dark"] .score-in::placeholder { color:var(--muted); -webkit-text-fill-color:var(--muted); opacity:1; }
     html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]), html[data-theme="dark"] textarea, html[data-theme="dark"] select { background-color:var(--surface); color:var(--text); border-color:var(--border-strong); }
+
+html[data-theme="dark"] .score-in {background:#202c40!important;color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important;opacity:1!important;}
+html[data-theme="dark"] .leg-teams,html[data-theme="dark"] .card-sub strong {color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important;}
+html[data-theme="dark"] .modal-card,html[data-theme="dark"] .btn-mini:not(.g-on):not(.r-on):not(.p-on),html[data-theme="dark"] .btn-st:not(.g-on):not(.r-on):not(.p-on){background:#182235!important;color:#f1f5f9!important;}
 </style>
   <meta name="theme-color" content="#2563EB" />
   <meta name="mobile-web-app-capable" content="yes" />
