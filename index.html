@@ -3525,9 +3525,17 @@
       var updatedCount = 0;
 
       try {
+        var cached = await fetchJsonSafe('./placares.json', 4500);
+        if (cached && Array.isArray(cached.games)) {
+          for (var g of cached.games) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(g.date || '') || !g.matchKey || !Number.isInteger(g.home) || !Number.isInteger(g.away) || g.home < 0 || g.away < 0) continue;
+            liveUpdates += applyScoreInfoToAllTabs({dateKey:g.date,matchKey:g.matchKey,score:g.home+'-'+g.away,home:g.home,away:g.away,totalGoals:g.home+g.away});
+            eventsChecked++;
+          }
+        }
         var liveRes = await fetchLiveEspnScoreboard();
-        liveUpdates = liveRes.liveUpdates || 0;
-        eventsChecked = liveRes.eventsChecked || 0;
+        liveUpdates += liveRes.liveUpdates || 0;
+        eventsChecked += liveRes.eventsChecked || 0;
         updatedCount = liveUpdates;
 
       // Auto-fetch real odds from The Odds API if API key is saved
@@ -6497,6 +6505,7 @@
         label();
         button.insertAdjacentElement('afterend', toggle);
         setInterval(tick, 300000);
+        tick();
         document.addEventListener('visibilitychange', tick);
       })();
     } catch (e) {
