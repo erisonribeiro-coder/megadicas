@@ -3102,9 +3102,11 @@
 
     function applyScoreInfoToAllTabs(info) {
       var changed = 0;
+      var dateKey = info.dateKey || hub.globalDate;
+      if (!dateKey) return 0;
       var matchesTeams = (candidate) => sameFixture(info.matchKey, candidate);
 
-      Object.values(hub.guia.days || {}).forEach(d => {
+      Object.entries(hub.guia.days || {}).filter(([dk]) => dk === dateKey).forEach(([dk,d]) => {
         (d.tickets || []).forEach(t => {
           (t.legs || []).forEach(l => {
             if (matchesTeams(l.label)) {
@@ -3136,7 +3138,7 @@
       });
 
       Object.values(hub.futdia.banks || {}).forEach(bk => {
-        (bk.tickets || []).forEach(t => {
+        (bk.tickets || []).filter(t => (t.date || resolveItemDateKey((t.dateLabel || '')+' '+t.title+' '+t.id,'')) === dateKey).forEach(t => {
           var legs = String(t.market || '').split('+');
           if (legs.length === 1 && matchesTeams(t.title)) {
             if (t.score !== info.score) { t.score = info.score; changed++; }
@@ -3167,7 +3169,7 @@
         });
       });
 
-      (hub.enkis.tickets || []).forEach(t => {
+      (hub.enkis.tickets || []).filter(t => enkisTicketDate(t) === dateKey).forEach(t => {
         (t.legs || []).forEach(l => {
           if (matchesTeams(l.match)) {
             if (l.score !== info.score) { l.score = info.score; changed++; }
@@ -3182,7 +3184,7 @@
         }
       });
 
-      (hub.mega.tickets || []).forEach(t => {
+      (hub.mega.tickets || []).filter(t => megaTicketDate(t) === dateKey).forEach(t => {
         (t.matches || []).forEach(m => {
           var fix = m.home + ' x ' + m.away;
           if (matchesTeams(fix)) {
@@ -3199,7 +3201,7 @@
       });
 
       if (hub.top && hub.top.tickets) {
-        (hub.top.tickets || []).forEach(t => {
+        (hub.top.tickets || []).filter(t => topTicketDate(t) === dateKey).forEach(t => {
           (t.matches || []).forEach(m => {
             var fix = m.home + ' x ' + m.away;
             if (matchesTeams(fix)) {
@@ -3294,9 +3296,11 @@
         var hScore = Number(homeComp.score);
         var aScore = Number(awayComp.score);
         if (!hName || !aName || Number.isNaN(hScore) || Number.isNaN(aScore)) continue;
+        if (!ev.date || !Number.isFinite(Date.parse(ev.date))) continue;
         checked++;
 
         updates += applyScoreInfoToAllTabs({
+          dateKey: ev.date ? new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ev.date)) : '',
           matchKey: hName + ' x ' + aName,
           score: `${hScore}-${aScore}`,
           home: hScore,
@@ -3484,23 +3488,6 @@
       }
 
 
-      // 2. FotMob multi-league feed (direct + CORS proxy) for cups & lower divisions
-      var fotmobDates = [yyyymmdd, prevYyyymmdd];
-      var fotmobUrls = [];
-      for (var fd of fotmobDates) {
-        var rawFm = `https://www.fotmob.com/api/matches?date=${fd}&timezone=America%2FSao_Paulo`;
-        fotmobUrls.push(rawFm);
-        fotmobUrls.push(`https://api.allorigins.win/raw?url=${encodeURIComponent(rawFm)}`);
-        fotmobUrls.push(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(rawFm)}`);
-      }
-      var fmResults = await Promise.allSettled(fotmobUrls.map(u => fetchJsonSafe(u, 4800)));
-      for (var r of fmResults) {
-        if (r.status !== 'fulfilled' || !r.value) continue;
-        var parsedFm = parseFotmobPayload(r.value);
-        liveUpdates += parsedFm.updates;
-        eventsChecked += parsedFm.checked;
-      }
-
       // 4. ESPN via CORS proxy fallback if direct ESPN requests were blocked on mobile WebView
       if (eventsChecked === 0) {
         var proxyTargets = [
@@ -3543,69 +3530,11 @@
         eventsChecked = liveRes.eventsChecked || 0;
         updatedCount = liveUpdates;
 
-      // Aplica base verificada apenas em dias anteriores ao dia atual
-      Object.entries(hub.guia.days || {}).forEach(([dk, d]) => {
-        // sync all days including current day
-        (d.tickets || []).forEach(t => {
-          (t.legs || []).forEach(l => {
-            var lk = normMatchKey(l.label);
-            for (var [k, info] of Object.entries(VERIFIED_SCORES_DB)) {
-              if (lk.includes(k)) {
-                updatedCount += applyScoreInfoToAllTabs({ matchKey: l.label, ...info });
-                break;
-              }
-            }
-          });
-        });
-        (d.singles || []).forEach(s => {
-          var sk = normMatchKey(s.label);
-          for (var [k, info] of Object.entries(VERIFIED_SCORES_DB)) {
-            if (sk.includes(k)) {
-              updatedCount += applyScoreInfoToAllTabs({ matchKey: s.label, ...info });
-              break;
-            }
-          }
-        });
-        (d.analyses || []).forEach(a => {
-          var ak = normMatchKey(a.teams);
-          for (var [k, info] of Object.entries(VERIFIED_SCORES_DB)) {
-            if (ak.includes(k)) {
-              updatedCount += applyScoreInfoToAllTabs({ matchKey: a.teams, ...info });
-              break;
-            }
-          }
-        });
-      });
-
       // Auto-fetch real odds from The Odds API if API key is saved
       var oddsApplied = 0;
       var savedApiKey = (typeof localStorage !== 'undefined' && localStorage.getItem(ODDS_API_KEY_STORAGE)) || '';
       if (!silent && savedApiKey.trim()) {
         oddsApplied = await fetchRealOddsWithKey(savedApiKey.trim());
-      }
-
-      // Reavalia qualquer jogo que já tenha placar numérico (\d+-\d+) em todas as 5 abas
-      var reevalTargets = [];
-      Object.values(hub.guia.days || {}).forEach(d => {
-        (d.tickets || []).forEach(t => (t.legs || []).forEach(l => { if (/^\d+\s*-\s*\d+$/.test(l.score || '')) reevalTargets.push(l.label + ' ' + l.score); }));
-        (d.singles || []).forEach(s => { if (/^\d+\s*-\s*\d+$/.test(s.score || '')) reevalTargets.push(s.label + ' ' + s.score); });
-        (d.analyses || []).forEach(a => { if (/^\d+\s*-\s*\d+$/.test(a.score || '')) reevalTargets.push(a.teams + ' ' + a.score); });
-      });
-      (hub.enkis.tickets || []).forEach(t => (t.legs || []).forEach(l => { if (/^\d+\s*-\s*\d+$/.test(l.score || '')) reevalTargets.push(l.match + ' ' + l.score); }));
-      (hub.mega.tickets || []).forEach(t => (t.matches || []).forEach(m => { if (/^\d+\s*-\s*\d+$/.test(m.score || '')) reevalTargets.push(m.home + ' x ' + m.away + ' ' + m.score); }));
-      (hub.top && hub.top.tickets || []).forEach(t => (t.matches || []).forEach(m => { if (/^\d+\s*-\s*\d+$/.test(m.score || '')) reevalTargets.push(m.home + ' x ' + m.away + ' ' + m.score); }));
-
-      for (var item of reevalTargets) {
-        var m = item.match(/^(.+?)\s+(\d+)\s*-\s*(\d+)$/);
-        if (m) {
-          updatedCount += applyScoreInfoToAllTabs({
-            matchKey: m[1].trim(),
-            score: `${m[2]}-${m[3]}`,
-            home: Number(m[2]),
-            away: Number(m[3]),
-            totalGoals: Number(m[2]) + Number(m[3])
-          });
-        }
       }
 
         saveHub();
