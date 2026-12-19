@@ -660,7 +660,7 @@
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
         <button type="button" class="btn-st g-on" onclick="downloadBackup()">⬇️ Baixar .JSON</button>
         <button type="button" class="btn-copy" onclick="copyBackup()">📋 Copiar JSON</button>
-        <button type="button" class="btn-copy" onclick="restoreBackup()">📥 Restaurar JSON</button>
+        <button type="button" class="btn-copy" onclick="restoreBackup()">📥 Restaurar JSON</button><button type="button" class="btn-copy" onclick="downloadEncryptedBackup()">🔒 Backup com senha</button><button type="button" class="btn-copy" onclick="document.getElementById('encryptedBackupInput').click()">🔓 Restaurar backup com senha</button><input id="encryptedBackupInput" type="file" accept=".json,application/json" hidden onchange="restoreEncryptedBackup(this.files[0]);this.value=''">
         <button type="button" class="btn-st r-on" onclick="resetHubDefault()">🔄 Resetar Padrão</button>
       </div>
       <textarea id="backupArea" rows="8" placeholder="JSON completo das 4 abas..."></textarea>
@@ -5138,6 +5138,43 @@
       a.download = 'Megadicas_backup.json';
       a.click();
       showToast('Backup .JSON baixado!');
+    }
+
+    async function backupCryptoKey(password,salt,usage){
+      var base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+      return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,[usage]);
+    }
+    async function downloadEncryptedBackup(){
+      var password=prompt('Crie uma senha para o backup (mínimo 12 caracteres). Guarde a senha.');
+      if(password===null)return;
+      if(password.length<12){showToast('Use pelo menos 12 caracteres.');return;}
+      if(prompt('Confirme a senha do backup')!==password){showToast('Senhas diferentes.');return;}
+      try{
+        var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+        var key=await backupCryptoKey(password,salt,'encrypt');
+        var data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(hub)));
+        var enc=a=>btoa(Array.from(new Uint8Array(a),b=>String.fromCharCode(b)).join(''));
+        var blob=new Blob([JSON.stringify({format:'megadicas-encrypted-v1',salt:enc(salt),iv:enc(iv),data:enc(data)})],{type:'application/json'});
+        var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='megadicas-privado-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        showToast('Backup criptografado criado.');
+      }catch(e){showToast('Não foi possível criptografar o backup.');}
+    }
+    async function restoreEncryptedBackup(file){
+      if(!file)return;
+      try{
+        if(file.size>20000000)throw Error('size');
+        var obj=JSON.parse(await file.text());
+        if(obj.format!=='megadicas-encrypted-v1')throw Error('format');
+        var password=prompt('Digite a senha do backup');if(password===null)return;
+        var dec=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+        var salt=dec(obj.salt),iv=dec(obj.iv);if(salt.length!==16||iv.length!==12)throw Error('format');
+        var key=await backupCryptoKey(password,salt,'decrypt');
+        var raw=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,dec(obj.data));
+        var parsed=JSON.parse(new TextDecoder().decode(raw));
+        if(!parsed.guia||!parsed.futdia||!parsed.enkis||!parsed.mega)throw Error('invalid');
+        if(!confirm('Substituir os dados atuais pelos dados deste backup?'))return;
+        document.getElementById('backupArea').value=JSON.stringify(parsed);restoreBackup();
+      }catch(e){showToast('Backup inválido ou senha incorreta. Nenhum dado foi substituído.');}
     }
 
     function restoreBackup() {
