@@ -6721,7 +6721,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
           if(el===update||el.id==='globalTotalProfitPill')continue;
           if(el.id==='cloudScoresStatus'){status.append(el);continue;}
           var label=el.textContent.trim();
-          if(label==='Ao vivo'||label==='Pesquisar'||/Claro|Escuro/.test(label)){main.append(el);if(label==='Pesquisar')el.textContent='Buscar';}
+          if(label==='Ao vivo'||/Claro|Escuro/.test(label)){main.append(el);}
           else menu.append(el);
         }
         menu.addEventListener('click',e=>{if(e.target.closest('button'))settings.open=false;});
