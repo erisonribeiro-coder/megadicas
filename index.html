@@ -5227,13 +5227,7 @@
       return `ROI ${pct >= 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')}%`;
     }
 
-    function renderGestao() {
-      if (!hub.gestao) hub.gestao = { tabFilter: 'ALL', selectedCalDay: '2026-12-12', dailyGoal: 30, dailyStop: 25 };
-      var gs = hub.gestao;
-      var activeFilter = gs.tabFilter || 'ALL';
-      var dailyGoal = Number(gs.dailyGoal) || 30;
-      var dailyStop = Number(gs.dailyStop) || 25;
-
+    function collectFinancialEntries() {
       var allEntries = [];
       var missingOddGreens = 0;
       var missingDateCount = 0;
@@ -5245,12 +5239,18 @@
         var isG = st === 'GREEN' || st === 'WON';
         var isR = st === 'RED' || st === 'LOST';
         var isP = !isG && !isR;
-        var stk = Number(stake) || 0;
+        var stk = Number(stake);
+        var validStake = stake!=null && stake!=='' && Number.isFinite(stk) && stk>=0;
+        if(!validStake) stk=0;
         var od = Number(odd) || 0;
-        var validOdd = od > 1.0001;
+        var validOdd = Number.isFinite(od) && od > 1.0001;
         if (isG && !validOdd) missingOddGreens++;
         if (!dateKey) missingDateCount++;
 
+        var isVoid = /^(VOID|PUSH|REFUND|ANULADO|DEVOLVIDO)$/.test(st);
+        var needsReview = !validStake || (isG && !validOdd);
+        if(needsReview){isG=false;isR=false;isP=true;}
+        else if(isVoid){isP=false;}
         var net = 0;
         if (isG && validOdd) net = stk * (od - 1);
         else if (isR) net = -stk;
@@ -5260,7 +5260,7 @@
           dateKey: dateKey || 'UNKNOWN',
           stake: stk,
           odd: od,
-          validOdd,
+          validOdd, validStake, needsReview, isVoid,
           isG,
           isR,
           isP,
@@ -5277,13 +5277,13 @@
             pushEntry('TV', dk, t.stake, od, t.status, t.title, t.id);
           });
           (d.singles || []).forEach(s => {
-            pushEntry('TV', dk, s.stake || 10, s.odd, s.status, s.label, s.id);
+            pushEntry('TV', dk, s.stake, s.odd, s.status, s.label, s.id);
           });
           (d.analyses || []).forEach(a => {
             var m = String(a.pick || '').match(/@\s*([0-9]+[.,][0-9]+)/);
             var explicitOdd = a.odd ? Number(a.odd) : (m ? Number(m[1].replace(',', '.')) : 0);
-            if (explicitOdd > 1.0001 || a.status === 'RED') {
-              pushEntry('TV', dk, a.stake || 5, explicitOdd, a.status, a.teams, a.id);
+            if (explicitOdd > 1.0001 || /^(GREEN|RED|WON|LOST)$/i.test(a.status || '')) {
+              pushEntry('TV', dk, a.stake, explicitOdd, a.status, a.teams, a.id);
             }
           });
         });
@@ -5327,6 +5327,19 @@
           pushEntry('Top', dk, t.stake, od, t.status, t.title, t.id);
         });
       }
+
+
+return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
+}
+
+    function renderGestao() {
+      if (!hub.gestao) hub.gestao = { tabFilter: 'ALL', selectedCalDay: '2026-12-12', dailyGoal: 30, dailyStop: 25 };
+      var gs = hub.gestao;
+      var activeFilter = gs.tabFilter || 'ALL';
+      var dailyGoal = Number(gs.dailyGoal) || 30;
+      var dailyStop = Number(gs.dailyStop) || 25;
+
+      var {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds}=collectFinancialEntries();
 
       var entries = activeFilter === 'ALL'
         ? allEntries
@@ -5485,7 +5498,7 @@
       var monthGroups = Object.create(null);
       allEntries.filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.dateKey)).forEach(e=>{var k=e.dateKey.slice(0,7);var m=monthGroups[k]||={net:0,green:0,red:0,pending:0};m.net+=e.net;m.green+=Number(e.isG);m.red+=Number(e.isR);m.pending+=Number(e.isP);});
       var monthHtml='<div class="card"><div class="card-title">Histórico mensal</div>'+Object.keys(monthGroups).sort().reverse().map(k=>{var m=monthGroups[k];return '<div>'+k+' · '+fmtSigned(m.net)+' · '+m.green+' G / '+m.red+' R / '+m.pending+' pend.</div>';}).join('')+'</div>';
-      var suspicious = allEntries.filter(e=>e.stake<0 || (e.isG&&!e.validOdd) || e.dateKey==='UNKNOWN');
+      var suspicious = allEntries.filter(e=>e.needsReview || e.dateKey==='UNKNOWN');
       var auditHtml='<div class="card"><div class="card-title">Conferência financeira</div><div>'+suspicious.length+' registros com valor negativo, data ausente ou Green sem odd válida. Nenhum registro excluído. '+duplicateFinancialIds.length+' IDs repetidos desconsiderados somente neste relatório.</div></div>';
       var rank = ['TV','FUT ENKIS','MEGAMULTIPLAS','TOP','FUTEBOL DIA'].map(n=>{var a=allEntries.filter(e=>e.tabName.toUpperCase()===n);return {n:n,count:a.length,net:a.reduce((v,e)=>v+e.net,0)};}).filter(x=>x.count).sort((a,b)=>b.net-a.net);
       var rankHtml='<div class="card"><div class="card-title">Comparativo histórico por aba</div>'+rank.map(x=>'<div>'+x.n+' · '+x.count+' registros · '+fmtSigned(x.net)+'</div>').join('')+'</div>';
@@ -5577,69 +5590,7 @@
     }
 
     function updateGlobalTotalProfit() {
-      var total = 0;
-
-      // 1. Guia Multiplas (tickets + singles + analyses)
-      if (hub.guia && hub.guia.days) {
-        Object.values(hub.guia.days).forEach(d => {
-          (d.tickets || []).forEach(t => {
-            var odd = guiaCalcOdd(t);
-            if (t.status === 'GREEN') total += t.stake * (odd - 1);
-            else if (t.status === 'RED') total -= t.stake;
-          });
-          (d.singles || []).forEach(s => {
-            var stk = Number(s.stake) || 10;
-            var odd = Number(s.odd) || 2.0;
-            if (s.status === 'GREEN') total += stk * (odd - 1);
-            else if (s.status === 'RED') total -= stk;
-          });
-          (d.analyses || []).forEach(a => {
-            var stk = Number(a.stake) || 5;
-            var odd = guiaExtractAnalysisOdd(a);
-            if (a.status === 'GREEN') total += stk * (odd - 1);
-            else if (a.status === 'RED') total -= stk;
-          });
-        });
-      }
-
-      // 2. Futebol Dia (mult + extra)
-      if (hub.futdia && hub.futdia.banks) {
-        ['mult', 'extra'].forEach(k => {
-          var bk = hub.futdia.banks[k];
-          if (bk && bk.tickets) {
-            bk.tickets.forEach(t => {
-              if (t.status === 'green') total += t.stake * (t.odd - 1);
-              else if (t.status === 'red') total -= t.stake;
-            });
-          }
-        });
-      }
-
-      // 3. Fut Enkis (tickets)
-      if (hub.enkis && hub.enkis.tickets) {
-        hub.enkis.tickets.forEach(t => {
-          if (t.status === 'GREEN') total += t.stake * (t.odd - 1);
-          else if (t.status === 'RED') total -= t.stake;
-        });
-      }
-
-      // 4. MegaMultiplas (tickets)
-      if (hub.mega && hub.mega.tickets) {
-        hub.mega.tickets.forEach(t => {
-          var odd = megaCalcOdd(t);
-          if (t.status === 'GREEN') total += t.stake * (odd - 1);
-          else if (t.status === 'RED') total -= t.stake;
-        });
-      }
-
-      // 5. Top (tickets)
-      if (hub.top && hub.top.tickets) {
-        hub.top.tickets.forEach(t => {
-          var odd = topCalcOdd(t);
-          if (t.status === 'GREEN') total += t.stake * (odd - 1);
-          else if (t.status === 'RED') total -= t.stake;
-        });
-      }
+      var total=collectFinancialEntries().allEntries.reduce((sum,e)=>sum+e.net,0);
 
       var el = document.getElementById('globalTotalProfitPill');
       if (el) {
