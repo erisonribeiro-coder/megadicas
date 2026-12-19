@@ -3292,7 +3292,7 @@
         var statusName = comp.status && comp.status.type && comp.status.type.name ? comp.status.type.name : '';
         var statusState = comp.status && comp.status.type && comp.status.type.state ? comp.status.type.state : '';
         var completed = Boolean(comp.status && comp.status.type && comp.status.type.completed);
-        if (!completed || /CANCEL|POSTPON|ABANDON|SUSPEND/i.test(statusName)) continue;
+        if (/CANCEL|POSTPON|ABANDON|SUSPEND/i.test(statusName)) continue;
 
         var homeComp = comp.competitors.find(c => c.homeAway === 'home') || comp.competitors[0];
         var awayComp = comp.competitors.find(c => c.homeAway === 'away') || comp.competitors[1];
@@ -3302,6 +3302,15 @@
         var aScore = Number(awayComp.score);
         if (!hName || !aName || Number.isNaN(hScore) || Number.isNaN(aScore)) continue;
         if (!ev.date || !Number.isFinite(Date.parse(ev.date))) continue;
+        if (!Number.isInteger(hScore)||!Number.isInteger(aScore)||hScore<0||aScore<0||homeComp.score==null||awayComp.score==null||homeComp.score===''||awayComp.score==='') continue;
+        if (!completed) {
+          if(statusState==='in') {
+            window.megadicasLiveGames ||= new Map();
+            window.megadicasLiveGames.set(ev.id||hName+' x '+aName,{name:hName+' x '+aName,score:hScore+'-'+aScore,clock:String(comp.status.displayClock||comp.status.type.detail||''),league:String(payload.leagues?.[0]?.name||'Campeonato não informado')});
+          }
+          continue;
+        }
+        if(statusName!=='STATUS_FINAL') continue;
         checked++;
 
         updates += applyScoreInfoToAllTabs({
@@ -3484,7 +3493,9 @@
       var liveUpdates = 0;
       var eventsChecked = 0;
 
-      var results = await Promise.allSettled(urls.map(u => fetchJsonSafe(u, 4500)));
+      window.megadicasLiveGames = new Map();
+      var results = [];
+      for(var offset=0;offset<urls.length;offset+=8) results.push(...await Promise.allSettled(urls.slice(offset,offset+8).map(u=>fetchJsonSafe(u,4500))));
       for (var res of results) {
         if (res.status !== 'fulfilled' || !res.value) continue;
         var parsed = parseEspnEventsPayload(res.value);
@@ -5454,6 +5465,8 @@
       }
 
       window.megadicasReportEntries = allEntries;
+      var suspicious = allEntries.filter(e=>e.stake<0 || (e.isG&&!e.validOdd) || e.dateKey==='UNKNOWN');
+      var auditHtml='<div class="card"><div class="card-title">Conferência financeira</div><div>'+suspicious.length+' registros com valor negativo, data ausente ou Green sem odd válida. Nenhum registro excluído.</div></div>';
       var rank = ['TV','ENKIS','MEGA','TOP'].map(n=>{var a=allEntries.filter(e=>e.tabName.toUpperCase()===n);return {n:n,count:a.length,net:a.reduce((v,e)=>v+e.net,0)};}).filter(x=>x.count).sort((a,b)=>b.net-a.net);
       var rankHtml='<div class="card"><div class="card-title">Comparativo histórico por aba</div>'+rank.map(x=>'<div>'+x.n+' · '+x.count+' registros · '+fmtSigned(x.net)+'</div>').join('')+'</div>';
       var chartDays = Object.create(null);
@@ -5463,7 +5476,7 @@
       var chartHtml='<div class="card"><div class="card-title">Saldo diário · últimos 14 dias com registros</div>'+chartKeys.map(k=>'<div style="display:grid;grid-template-columns:48px 1fr 95px;align-items:center;gap:6px;margin:5px 0"><span>'+k.slice(8)+'/'+k.slice(5,7)+'</span><div style="background:var(--sub);height:12px;border-radius:4px"><div style="height:12px;border-radius:4px;background:var(--'+(chartDays[k]>=0?'green':'red')+');width:'+Math.abs(chartDays[k])/chartMax*100+'%"></div></div><span>'+fmtSigned(chartDays[k])+'</span></div>').join('')+'</div>';
       var dailyRows = allEntries.filter(e=>e.dateKey===todayKey);
       var dailySummary = `<div class="card"><div class="card-title">Resumo diário</div><div>${dailyRows.length} registros · ${dailyRows.filter(e=>e.isG).length} Green · ${dailyRows.filter(e=>e.isR).length} Red · ${dailyRows.filter(e=>e.isP).length} pendentes</div><div>Valor registrado: ${fmtBRL(dailyRows.reduce((a,e)=>a+e.stake,0))} · Saldo apurado: ${fmtSigned(dailyRows.reduce((a,e)=>a+e.net,0))}</div><button class="hub-mini-btn" onclick="exportMegadicasCSV()">Exportar CSV</button></div>`;
-      document.getElementById('panel-gestao').innerHTML = `${dailySummary}${chartHtml}${rankHtml}
+      document.getElementById('panel-gestao').innerHTML = `${dailySummary}${chartHtml}${rankHtml}${auditHtml}
         <div class="card">
           <div class="card-title">📊 Gestão Geral</div>
           <div class="card-sub">Valores registrados, sem estimar odds ausentes. Não altera bilhetes existentes.</div>
@@ -6553,6 +6566,9 @@
         var q=document.createElement('button');q.type='button';q.className='hub-mini-btn';q.textContent='Pesquisar';
         q.onclick=function(){var term=prompt('Pesquisar time ou bilhete nos registros financeiros');if(!term)return;renderGestao();var rows=(window.megadicasReportEntries||[]).filter(e=>String(e.label).toLowerCase().includes(term.toLowerCase()));alert(rows.length?rows.slice(0,40).map(e=>e.dateKey+' · '+e.tabName+' · '+e.label+' · '+fmtSigned(e.net)).join('\n'):'Nenhum registro encontrado');};
         b.insertAdjacentElement('afterend',q);
+        var live=document.createElement('button');live.type='button';live.className='hub-mini-btn';live.textContent='Ao vivo';
+        live.onclick=function(){var games=Array.from((window.megadicasLiveGames||new Map()).values());if(!games.length){alert('Nenhum jogo em andamento recebido na última consulta.');return;}var filter=prompt('Filtrar campeonato (vazio para todos)','');if(filter===null)return;games=games.filter(g=>g.league.toLowerCase().includes(filter.toLowerCase()));alert(games.slice(0,60).map(g=>g.league+' · '+g.name+' · '+g.score+' · '+g.clock).join('\n')||'Nenhum jogo encontrado');};
+        q.insertAdjacentElement('afterend',live);
       })();
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
       (function setupTheme(){
