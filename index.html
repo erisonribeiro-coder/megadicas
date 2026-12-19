@@ -3282,6 +3282,20 @@
       return { updates, checked };
     }
 
+    async function independentScoreAudit(date) {
+      var data=await fetchJsonSafe('https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d='+encodeURIComponent(date)+'&s=Soccer',6000);
+      var secondary=(data?.events||[]).filter(e=>e.dateEvent===date && /^(Match Finished|FT|Finished)$/i.test(e.strStatus||'') && e.intHomeScore!=null && e.intAwayScore!=null && /^\d+$/.test(String(e.intHomeScore)) && /^\d+$/.test(String(e.intAwayScore)));
+      var primary=(window.megadicasCloudCache?.games||[]).filter(g=>g.date===date);
+      var rows=[];
+      for(var g of primary){
+        var teams=splitFixtureTeams(g.matchKey);
+        var matches=secondary.filter(e=>{var t=splitFixtureTeams(e.strHomeTeam+' x '+e.strAwayTeam);return t[0]===teams[0]&&t[1]===teams[1];});
+        if(matches.length!==1)continue;
+        var e=matches[0], agree=Number(e.intHomeScore)===g.home&&Number(e.intAwayScore)===g.away;
+        rows.push({name:g.matchKey,agree:agree,primary:g.home+'-'+g.away,secondary:e.intHomeScore+'-'+e.intAwayScore});
+      }
+      return {available:!!data,rows:rows};
+    }
     function parseEspnEventsPayload(payload) {
       var updates = 0;
       var checked = 0;
@@ -6574,6 +6588,9 @@
         var live=document.createElement('button');live.type='button';live.className='hub-mini-btn';live.textContent='Ao vivo';
         live.onclick=function(){var games=Array.from((window.megadicasLiveGames||new Map()).values());if(!games.length){alert('Nenhum jogo em andamento recebido na última consulta.');return;}var filter=prompt('Filtrar campeonato (vazio para todos)','');if(filter===null)return;games=games.filter(g=>g.league.toLowerCase().includes(filter.toLowerCase()));alert(games.slice(0,60).map(g=>g.league+' · '+g.name+' · '+g.score+' · '+g.clock).join('\n')||'Nenhum jogo encontrado');};
         q.insertAdjacentElement('afterend',live);
+        var verify=document.createElement('button');verify.type='button';verify.className='hub-mini-btn';verify.textContent='Conferir fontes';
+        verify.onclick=async function(){verify.disabled=true;try{var result=await independentScoreAudit(hub.globalDate);alert(!result.available?'Segunda fonte indisponível. Nenhum resultado alterado.':result.rows.length?'ESPN x TheSportsDB\n'+result.rows.map(r=>(r.agree?'OK ':'DIVERGÊNCIA ')+r.name+' · '+r.primary+' / '+r.secondary).join('\n'):'Nenhum confronto final correspondente nas duas fontes.');}finally{verify.disabled=false;}};
+        live.insertAdjacentElement('afterend',verify);
       })();
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
       (function setupTheme(){
