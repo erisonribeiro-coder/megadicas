@@ -4008,7 +4008,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
             </div>
             <div class="leg-box" style="margin-bottom:6px;">
               <div class="leg-info">
-                <div class="leg-pick">📌 ${a.pick}</div>
+                <div class="leg-pick">📌 ${a.pick}${/Linha Principal (NBA|NBB)/i.test(a.pick) ? '<small style="display:block;color:inherit;opacity:.8">Mercado não especificado · conferir seleção original</small>' : ''}</div>
                 <div class="reason-box" style="margin-top:4px;">${a.reason}</div>
               </div>
               <div class="leg-ctrl">
@@ -6071,7 +6071,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
             if (sameFixture(a.teams, r.match)) {
               a.score = r.score;
               if (r.status === 'GREEN') a.status = 'GREEN';
-              if (a.meta && !a.meta.includes('Encerrado')) a.meta = a.meta + ' · Encerrado';
+              if (a.meta) { a.meta=a.meta.replace(/\s*·\s*Ao vivo(?:\s*\([^)]*\))?/gi,''); if(!a.meta.includes('Encerrado'))a.meta+=' · Encerrado'; }
             }
           });
         });
@@ -6480,7 +6480,8 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
         { match: 'Helmond x Jong AZ', score: '1-0', status: 'RED' },
         { match: 'Excelsior 31 x Nijmegen', score: '3-4', status: 'GREEN' },
         { match: 'Crewe x Salford', score: '1-1', status: 'GREEN' },
-        { match: 'Minas x Mogi', score: '61-60', status: 'PEND' }
+        { match: 'Minas x Mogi', score: '83-91', status: 'RED' },
+        { match: 'Caixa/Brasília B. x Pinheiros', score: '84-90', status: 'FINAL' }
       ];
 
       var g18 = hub.guia && hub.guia.days && hub.guia.days['2026-12-18'];
