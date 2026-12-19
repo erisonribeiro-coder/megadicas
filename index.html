@@ -613,6 +613,7 @@
         <button type="button" class="hub-mini-btn" id="btnAtualizar" onclick="autoUpdateAllResults()">🔄 Atualizar</button>
         <button type="button" class="hub-mini-btn" onclick="openOddsApiModal()">📈 Odds API</button>
         <button type="button" class="hub-mini-btn" onclick="openBackupModal()">💾 Backup</button>
+        <span class="hub-mini-btn" id="cloudScoresStatus" style="cursor:default" aria-live="polite">☁ Aguardando consulta</span>
         <span class="hub-mini-btn" id="globalTotalProfitPill" style="cursor:default;font-weight:800;">Lucro: R$ 0,00</span>
       </div>
     </div>
@@ -3526,6 +3527,14 @@
 
       try {
         var cached = await fetchJsonSafe('./placares.json', 4500);
+        var indicator = document.getElementById('cloudScoresStatus');
+        if (indicator) {
+          var stamp = cached && Date.parse(cached.updated);
+          indicator.textContent = Number.isFinite(stamp) && Array.isArray(cached.games)
+            ? '☁ Placares: '+new Date(stamp).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' · '+cached.games.length+' jogos'
+            : '☁ Cache indisponível';
+          indicator.title = 'Última consulta publicada pelo GitHub Actions; não confirma todos os jogos.';
+        }
         if (cached && Array.isArray(cached.games)) {
           for (var g of cached.games) {
             if (!/^\d{4}-\d{2}-\d{2}$/.test(g.date || '') || !g.matchKey || !Number.isInteger(g.home) || !Number.isInteger(g.away) || g.home < 0 || g.away < 0) continue;
