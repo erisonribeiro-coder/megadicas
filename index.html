@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Megadicas · Hub de 4 Projetos</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#182235">
   <style>
     :root {
       --bg: #F1F5F9;
@@ -5452,6 +5454,8 @@
       }
 
       window.megadicasReportEntries = allEntries;
+      var rank = ['TV','ENKIS','MEGA','TOP'].map(n=>{var a=allEntries.filter(e=>e.tabName.toUpperCase()===n);return {n:n,count:a.length,net:a.reduce((v,e)=>v+e.net,0)};}).filter(x=>x.count).sort((a,b)=>b.net-a.net);
+      var rankHtml='<div class="card"><div class="card-title">Comparativo histórico por aba</div>'+rank.map(x=>'<div>'+x.n+' · '+x.count+' registros · '+fmtSigned(x.net)+'</div>').join('')+'</div>';
       var chartDays = Object.create(null);
       entries.filter(e=>!e.isP && /^\d{4}-\d{2}-\d{2}$/.test(e.dateKey)).forEach(e=>chartDays[e.dateKey]=(chartDays[e.dateKey]||0)+e.net);
       var chartKeys=Object.keys(chartDays).sort().slice(-14);
@@ -5459,7 +5463,7 @@
       var chartHtml='<div class="card"><div class="card-title">Saldo diário · últimos 14 dias com registros</div>'+chartKeys.map(k=>'<div style="display:grid;grid-template-columns:48px 1fr 95px;align-items:center;gap:6px;margin:5px 0"><span>'+k.slice(8)+'/'+k.slice(5,7)+'</span><div style="background:var(--sub);height:12px;border-radius:4px"><div style="height:12px;border-radius:4px;background:var(--'+(chartDays[k]>=0?'green':'red')+');width:'+Math.abs(chartDays[k])/chartMax*100+'%"></div></div><span>'+fmtSigned(chartDays[k])+'</span></div>').join('')+'</div>';
       var dailyRows = allEntries.filter(e=>e.dateKey===todayKey);
       var dailySummary = `<div class="card"><div class="card-title">Resumo diário</div><div>${dailyRows.length} registros · ${dailyRows.filter(e=>e.isG).length} Green · ${dailyRows.filter(e=>e.isR).length} Red · ${dailyRows.filter(e=>e.isP).length} pendentes</div><div>Valor registrado: ${fmtBRL(dailyRows.reduce((a,e)=>a+e.stake,0))} · Saldo apurado: ${fmtSigned(dailyRows.reduce((a,e)=>a+e.net,0))}</div><button class="hub-mini-btn" onclick="exportMegadicasCSV()">Exportar CSV</button></div>`;
-      document.getElementById('panel-gestao').innerHTML = `${dailySummary}${chartHtml}
+      document.getElementById('panel-gestao').innerHTML = `${dailySummary}${chartHtml}${rankHtml}
         <div class="card">
           <div class="card-title">📊 Gestão Geral</div>
           <div class="card-sub">Valores registrados, sem estimar odds ausentes. Não altera bilhetes existentes.</div>
@@ -6542,6 +6546,15 @@
         if (p) p.classList.toggle('active', t === initialTab);
       });
       renderCurrentTab();
+      (function setupDiagnostics(){
+        var b=document.createElement('button');b.type='button';b.className='hub-mini-btn';b.textContent='Diagnóstico';
+        b.onclick=function(){var c=window.megadicasCloudCache;var d=auditDuplicateMarkets(hub.globalDate);var age=c?Math.round((Date.now()-Date.parse(c.updated))/60000):NaN;alert('Data selecionada: '+hub.globalDate+'\nCache: '+(Number.isFinite(age)?age+' min atrás':'indisponível')+'\nDuplicidades detectadas: '+d.length+'\nBackup local: '+(localStorage.getItem('megadicas_daily_backup')?'presente':'ainda não criado'));};
+        document.getElementById('btnAtualizar').insertAdjacentElement('afterend',b);
+        var q=document.createElement('button');q.type='button';q.className='hub-mini-btn';q.textContent='Pesquisar';
+        q.onclick=function(){var term=prompt('Pesquisar time ou bilhete nos registros financeiros');if(!term)return;renderGestao();var rows=(window.megadicasReportEntries||[]).filter(e=>String(e.label).toLowerCase().includes(term.toLowerCase()));alert(rows.length?rows.slice(0,40).map(e=>e.dateKey+' · '+e.tabName+' · '+e.label+' · '+fmtSigned(e.net)).join('\n'):'Nenhum registro encontrado');};
+        b.insertAdjacentElement('afterend',q);
+      })();
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
       (function setupTheme(){
         var b=document.createElement('button');b.type='button';b.className='hub-mini-btn';
         function apply(dark){document.documentElement.dataset.theme=dark?'dark':'light';b.textContent=dark?'☀ Claro':'☾ Escuro';}
