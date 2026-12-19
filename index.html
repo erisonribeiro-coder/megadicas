@@ -605,6 +605,7 @@ html[data-theme="dark"] .leg-teams,html[data-theme="dark"] .card-sub strong {col
 html[data-theme="dark"] .modal-card,html[data-theme="dark"] .btn-mini:not(.g-on):not(.r-on):not(.p-on),html[data-theme="dark"] .btn-st:not(.g-on):not(.r-on):not(.p-on){background:#182235!important;color:#f1f5f9!important;}
 .score-display{width:72px;box-sizing:border-box;text-align:center;font-weight:800;font-size:13px;padding:4px 6px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--text);margin-bottom:3px}.leg-ctrl{display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:4px}html[data-theme="dark"] .score-display{background:#202c40!important;color:#f1f5f9!important;-webkit-text-fill-color:#f1f5f9!important}
 html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}.score-display,.score-in{font-variant-numeric:tabular-nums}.stat-row{overflow-wrap:anywhere}
+ .hub-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;width:100%}.compact-top,.compact-main{display:flex;align-items:center;gap:6px}.compact-top{justify-content:space-between}.compact-main>.hub-mini-btn{flex:1;min-width:0;padding:6px 4px;font-size:11px}.compact-settings{position:relative}.compact-settings summary{list-style:none;cursor:pointer;font-size:22px;padding:3px 10px;color:var(--text);border:1px solid var(--border);border-radius:8px}.compact-settings summary::-webkit-details-marker{display:none}.compact-menu{position:absolute;right:0;top:100%;z-index:1000;width:210px;display:grid;gap:5px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 20px #0003}.compact-settings:not([open]) .compact-menu{display:none}.compact-status #cloudScoresStatus{border:0;background:transparent;padding:0;min-height:0;font-size:10px;color:var(--muted)}.compact-top #globalTotalProfitPill{font-size:15px;min-height:0;padding:5px 10px}
 </style>
   <meta name="theme-color" content="#2563EB" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -627,7 +628,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
         <button type="button" class="hub-mini-btn" onclick="openOddsApiModal()">📈 Odds API</button>
         <button type="button" class="hub-mini-btn" onclick="openBackupModal()">💾 Backup</button>
         <span class="hub-mini-btn" id="cloudScoresStatus" style="cursor:default" aria-live="polite">☁ Aguardando consulta</span>
-        <span class="hub-mini-btn" id="globalTotalProfitPill" style="cursor:default;font-weight:800;">Lucro: R$ 0,00</span>
+        <span class="hub-mini-btn" id="globalTotalProfitPill" style="cursor:default;font-weight:800;">R$ 0,00</span>
       </div>
     </div>
     <nav class="hub-tabs">
@@ -5721,7 +5722,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
 
       var el = document.getElementById('globalTotalProfitPill');
       if (el) {
-        el.textContent = 'Lucro: ' + fmtSigned(total);
+        el.textContent = fmtSigned(total);
         el.style.color = total >= 0 ? 'var(--green-text)' : 'var(--red-text)';
         el.style.background = total >= 0 ? 'var(--green-bg)' : 'var(--red-bg)';
         el.style.borderColor = total >= 0 ? '#86EFAC' : '#FCA5A5';
@@ -6704,6 +6705,27 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
         setInterval(tick, 300000);
         tick();
         document.addEventListener('visibilitychange', tick);
+      })();
+      (function compactHeader(){
+        var actions=document.querySelector('.hub-actions');
+        var controls=Array.from(actions.children);
+        var top=document.createElement('div');top.className='compact-top';
+        var main=document.createElement('div');main.className='compact-main';
+        var settings=document.createElement('details');settings.className='compact-settings';
+        var summary=document.createElement('summary');summary.textContent='⚙';summary.setAttribute('aria-label','Configurações');summary.title='Configurações';settings.append(summary);
+        var menu=document.createElement('div');menu.className='compact-menu';settings.append(menu);
+        var status=document.createElement('div');status.className='compact-status';
+        actions.append(top,main,status);top.append(document.getElementById('globalTotalProfitPill'),settings);
+        var update=document.getElementById('btnAtualizar');main.append(update);
+        for(var el of controls){
+          if(el===update||el.id==='globalTotalProfitPill')continue;
+          if(el.id==='cloudScoresStatus'){status.append(el);continue;}
+          var label=el.textContent.trim();
+          if(label==='Ao vivo'||label==='Pesquisar'||/Claro|Escuro/.test(label)){main.append(el);if(label==='Pesquisar')el.textContent='Buscar';}
+          else menu.append(el);
+        }
+        menu.addEventListener('click',e=>{if(e.target.closest('button'))settings.open=false;});
+        document.addEventListener('click',e=>{if(!settings.contains(e.target))settings.open=false;});
       })();
     } catch (e) {
       var fallbackPanel = document.getElementById('panel-guia');
