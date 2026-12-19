@@ -3178,7 +3178,7 @@
           var fix = m.home + ' x ' + m.away;
           if (matchesTeams(fix)) {
             if (m.score !== info.score) { m.score = info.score; changed++; }
-            var nextSt = evaluatePickAgainstScore(m.pickLabel + ' ' + m.market, info, m.status, fix);
+            var nextSt = evaluatePickAgainstScore((m.market || m.pickLabel), info, m.status, fix);
             if (m.status !== nextSt) { m.status = nextSt; changed++; }
           }
         });
@@ -3195,7 +3195,7 @@
             var fix = m.home + ' x ' + m.away;
             if (matchesTeams(fix)) {
               if (m.score !== info.score) { m.score = info.score; changed++; }
-              var nextSt = evaluatePickAgainstScore(m.pickLabel + ' ' + m.market, info, m.status, fix);
+              var nextSt = evaluatePickAgainstScore((m.market || m.pickLabel), info, m.status, fix);
               if (m.status !== nextSt) { m.status = nextSt; changed++; }
             }
           });
@@ -6139,7 +6139,7 @@
                   m.score = r.score;
                   var parts = r.score.split('-');
                   var info = { matchKey: m.home + ' x ' + m.away, score: r.score, home: Number(parts[0]), away: Number(parts[1]), totalGoals: Number(parts[0]) + Number(parts[1]) };
-                  m.status = evaluatePickAgainstScore(m.pickLabel + ' ' + m.market, info, m.status, m.home + ' x ' + m.away);
+                  m.status = evaluatePickAgainstScore((m.market || m.pickLabel), info, m.status, m.home + ' x ' + m.away);
                 }
               });
             });
@@ -6161,7 +6161,7 @@
                   m.score = r.score;
                   var parts = r.score.split('-');
                   var info = { matchKey: m.home + ' x ' + m.away, score: r.score, home: Number(parts[0]), away: Number(parts[1]), totalGoals: Number(parts[0]) + Number(parts[1]) };
-                  m.status = evaluatePickAgainstScore(m.pickLabel + ' ' + m.market, info, m.status, m.home + ' x ' + m.away);
+                  m.status = evaluatePickAgainstScore((m.market || m.pickLabel), info, m.status, m.home + ' x ' + m.away);
                 }
               });
             });
@@ -6472,7 +6472,7 @@
                   m.score = r.score;
                   var parts = r.score.split('-');
                   var info = { matchKey: m.home + ' x ' + m.away, score: r.score, home: Number(parts[0]), away: Number(parts[1]), totalGoals: Number(parts[0]) + Number(parts[1]) };
-                  m.status = evaluatePickAgainstScore(m.pickLabel + ' ' + m.market, info, m.status, m.home + ' x ' + m.away);
+                  m.status = evaluatePickAgainstScore((m.market || m.pickLabel), info, m.status, m.home + ' x ' + m.away);
                 }
               });
             });
@@ -6494,7 +6494,7 @@
                   m.score = r.score;
                   var parts = r.score.split('-');
                   var info = { matchKey: m.home + ' x ' + m.away, score: r.score, home: Number(parts[0]), away: Number(parts[1]), totalGoals: Number(parts[0]) + Number(parts[1]) };
-                  m.status = evaluatePickAgainstScore(m.pickLabel + ' ' + m.market, info, m.status, m.home + ' x ' + m.away);
+                  m.status = evaluatePickAgainstScore((m.market || m.pickLabel), info, m.status, m.home + ' x ' + m.away);
                 }
               });
             });
