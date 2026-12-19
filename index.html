@@ -3910,7 +3910,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
 
       var day = (g.days && g.days[g.selectedDate]) || Object.values(g.days || {})[0] || { label: 'Sáb 12/12', tickets: [], singles: [], analyses: [] };
 
-      var dayMultiples = (day.tickets || []).slice(0, 1);
+      var dayMultiples = (day.tickets || []).filter(t=>g.selectedDate<'2026-12-18'||!(t.legs||[]).some(l=>/\b(NBA|NBB)\b|basquete/i.test(l.league||''))).slice(0, 1);
       var ticketsHtml = dayMultiples.map(t => {
         var odd = guiaCalcOdd(t);
         var ret = t.stake * odd;
@@ -3992,6 +3992,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       }).join('');
 
       var analysesHtml = day.analyses.map((a, idx) => {
+        if (/basquete|basketball|\bNBA\b|\bNBB\b/i.test([a.sport,a.meta].join(' ')) && g.selectedDate >= '2026-12-18') return '';
         var odd = guiaExtractAnalysisOdd(a);
         var stk = Number(a.stake) || 5;
         var ret = stk * odd;
