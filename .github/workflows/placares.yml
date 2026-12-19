@@ -21,7 +21,7 @@ jobs:
           now=datetime.datetime.now(ZoneInfo('America/Sao_Paulo'))
           start=(now-datetime.timedelta(days=7)).strftime('%Y%m%d')
           end=now.strftime('%Y%m%d')
-          leagues=['soccer/'+x for x in 'eng.1 esp.1 ita.1 ger.1 fra.1 bra.1 bra.2 por.1 ned.1 arg.1 mex.1 usa.1 uefa.champions uefa.europa eng.2 esp.2 ita.2 ger.2 fra.2 bel.1 tur.1'.split()]+['basketball/nba']
+          leagues=['soccer/'+x for x in 'eng.1 esp.1 ita.1 ger.1 fra.1 bra.1 bra.2 por.1 ned.1 arg.1 mex.1 usa.1 uefa.champions uefa.europa eng.2 esp.2 ita.2 ger.2 fra.2 bel.1 tur.1 eng.3 ned.2 jpn.1 aus.1 ksa.1'.split()]
           def fetch(task):
               league,league_date=task
               url='https://site.api.espn.com/apis/site/v2/sports/'+league+'/scoreboard?dates='+league_date+'&limit=100'
@@ -30,7 +30,7 @@ jobs:
                   out=[]
                   for e in data['events']:
                       c=e['competitions'][0]
-                      if c['status']['type']['name']!='STATUS_FINAL': continue
+                      if not c['status']['type'].get('completed') or c['status']['type']['name'] not in ('STATUS_FINAL','STATUS_FULL_TIME'): continue
                       h=next(t for t in c['competitors'] if t['homeAway']=='home')
                       a=next(t for t in c['competitors'] if t['homeAway']=='away')
                       home,away=int(h['score']),int(a['score'])
@@ -41,11 +41,19 @@ jobs:
           with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: results=list(pool.map(fetch,[(league,(now-datetime.timedelta(days=i)).strftime('%Y%m%d')) for i in range(7) for league in leagues]))
           valid=[r for r in results if r is not None]
           if not valid: raise RuntimeError('Nenhuma liga respondeu')
-          with open('placares.json','w') as f: json.dump(dict(updated=now.isoformat(),sources=len(valid),games=[g for r in valid for g in r]),f)
+          try:
+              with open('placares.json') as f: previous=json.load(f).get('games',[])
+          except (OSError,ValueError): previous=[]
+          games={(g['date'],g['matchKey']):g for g in previous if g.get('date','') >= (now.date()-datetime.timedelta(days=14)).isoformat()}
+          for rows in valid:
+              for g in rows: games[(g['date'],g['matchKey'])]=g
+          print('Resultados de hoje:',sum(g['date']==now.date().isoformat() for g in games.values()))
+          with open('placares.json','w') as f: json.dump(dict(updated=now.isoformat(),sources=len(valid),games=list(games.values())),f)
           PY
       - run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add placares.json
           git diff --cached --quiet || git commit -m 'Atualizar placares'
+          git pull --rebase origin main
           git push
