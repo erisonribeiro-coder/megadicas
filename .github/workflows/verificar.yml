@@ -1,0 +1,29 @@
+name: Verificação Megadicas
+on:
+  push:
+    paths: ['index.html', 'sw.js', '.github/workflows/verificar.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar JavaScript e funções essenciais
+        run: |
+          node --check sw.js
+          node <<'JS'
+          const fs=require('node:fs');
+          const assert=require('node:assert/strict');
+          const html=fs.readFileSync('index.html','utf8');
+          const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+          assert(scripts.length);
+          scripts.forEach(m=>new Function(m[1]));
+          for(const name of ['evaluatePickAgainstScore','collectFinancialEntries','renderGestao','historicalLegStats']) assert(html.includes('function '+name+'('),name);
+          assert(html.includes('class="score-display"'));
+          console.log('Verificações estáticas aprovadas');
+          JS
