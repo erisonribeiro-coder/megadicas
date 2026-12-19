@@ -2527,6 +2527,7 @@
     function persistHubNow() {
       try {
         var serialized = JSON.stringify(hub);
+        try { var day = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date()); if(localStorage.getItem('megadicas_backup_day')!==day){ var previous=localStorage.getItem(HUB_STORAGE_KEY); if(previous){localStorage.setItem('megadicas_daily_backup',previous);localStorage.setItem('megadicas_backup_day',day);} } } catch(e) {}
         localStorage.setItem(HUB_STORAGE_KEY, serialized);
         localStorage.setItem(MASTER_PERSIST_KEY, serialized);
       } catch (e) {}
@@ -3598,7 +3599,13 @@
       { key: '2026-12-03', label: '📅 Qui 03/12' }
     ];
 
+    function refreshCalendar() {
+      var today = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      var keys = new Set(GLOBAL_DATES.map(d=>d.key).concat(Object.keys(hub.guia.days || {}),today));
+      GLOBAL_DATES = Array.from(keys).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().reverse().map(k=>({key:k,label:(k===today?'📅 Hoje · ':'📅 ')+new Date(k+'T12:00:00Z').toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'short',day:'2-digit',month:'2-digit'})}));
+    }
     function renderGlobalDateBar() {
+      refreshCalendar();
       var bar = document.getElementById('globalDateBar');
       if (!bar) return;
       var cur = hub.globalDate || (hub.guia && hub.guia.selectedDate) || '2026-12-15';
@@ -3608,7 +3615,7 @@
 
     function selectGlobalDate(d) {
       hub.globalDate = d;
-      if (hub.guia) hub.guia.selectedDate = (hub.guia.days && hub.guia.days[d]) ? d : hub.guia.selectedDate;
+      if (hub.guia) { if (!hub.guia.days[d]) hub.guia.days[d] = {tickets:[],singles:[],analyses:[],label:d}; hub.guia.selectedDate = d; }
       if (hub.futdia) hub.futdia.selectedDate = d;
       if (hub.enkis) hub.enkis.selectedDate = d;
       if (hub.mega) hub.mega.selectedDate = d;
@@ -5102,6 +5109,7 @@
       try {
         var parsed = JSON.parse(document.getElementById('backupArea').value);
         if (parsed && parsed.guia && parsed.futdia && parsed.enkis && parsed.mega) {
+          try { localStorage.setItem('megadicas_backup_before_restore',JSON.stringify(hub)); } catch(e) { showToast('Sem espaço para backup; restauração cancelada.'); return; }
           hub = parsed;
           saveHub();
           closeBackupModal();
@@ -5116,6 +5124,7 @@
     }
 
     function resetHubDefault() {
+      try { localStorage.setItem('megadicas_backup_before_restore',JSON.stringify(hub)); } catch(e) { showToast('Sem espaço para backup; operação cancelada.'); return; }
       hub = JSON.parse(JSON.stringify(DEFAULT_HUB));
       saveHub();
       closeBackupModal();
@@ -5439,7 +5448,10 @@
         `;
       }
 
-      document.getElementById('panel-gestao').innerHTML = `
+      window.megadicasReportEntries = allEntries;
+      var dailyRows = allEntries.filter(e=>e.dateKey===todayKey);
+      var dailySummary = `<div class="card"><div class="card-title">Resumo diário</div><div>${dailyRows.length} registros · ${dailyRows.filter(e=>e.isG).length} Green · ${dailyRows.filter(e=>e.isR).length} Red · ${dailyRows.filter(e=>e.isP).length} pendentes</div><div>Valor registrado: ${fmtBRL(dailyRows.reduce((a,e)=>a+e.stake,0))} · Saldo apurado: ${fmtSigned(dailyRows.reduce((a,e)=>a+e.net,0))}</div><button class="hub-mini-btn" onclick="exportMegadicasCSV()">Exportar CSV</button></div>`;
+      document.getElementById('panel-gestao').innerHTML = `${dailySummary}
         <div class="card">
           <div class="card-title">📊 Gestão Geral</div>
           <div class="card-sub">Valores registrados, sem estimar odds ausentes. Não altera bilhetes existentes.</div>
@@ -6473,6 +6485,12 @@
       };
     }
 
+    function exportMegadicasCSV() {
+      var rows = window.megadicasReportEntries || [];
+      var cell = v => '"'+String(v??'').replace(/^[=+@-](?=\D)/,"'    function renderCurrentTab() {").replace(/"/g,'""')+'"';
+      var csv = '\uFEFF'+[['Aba','Data','Descrição','Valor','Odd','Status','Saldo'],...rows.map(e=>[e.tabName,e.dateKey,e.label,e.stake,e.odd,e.isG?'GREEN':e.isR?'RED':'PENDENTE',e.net])].map(r=>r.map(cell).join(';')).join('\r\n');
+      var url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));var a=document.createElement('a');a.href=url;a.download='megadicas-gestao.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
     function renderCurrentTab() {
       migrateHubData();
       stripWomensMatchesFromHub();
