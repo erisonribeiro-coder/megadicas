@@ -3097,11 +3097,32 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       'independiente del valle': { score: '2-1', totalGoals: 3, home: 2, away: 1 }
     };
 
+    function orientScore(info,fixture){
+      var [a,b]=splitFixtureTeams(info.matchKey||'');var [x,y]=splitFixtureTeams(fixture||'');
+      var eq=(u,v)=>u&&v&&(u===v||(u.length>=4&&v.length>=4&&(u.includes(v)||v.includes(u))));
+      if(eq(a,y)&&eq(b,x)&&!(eq(a,x)&&eq(b,y)))return {...info,home:info.away,away:info.home,score:info.away+'-'+info.home};
+      return info;
+    }
+    function evaluateBasketball(p,info,current,fixture){
+      if(/\b(quarter|quarto|ht|half|1º tempo|2º tempo|1q|2q|3q|4q)\b/i.test(p))return current;
+      p=p.replace(/\s*\(@[^)]*\)/g,'').trim();
+      var total=p.match(/^(?:total\s+)?(over|under|mais de|menos de)\s*(\d+(?:[.,]\d+)?)(?:\s*pontos)?$/i);
+      if(total){var n=Number(total[2].replace(',','.'));var v=info.home+info.away;if(v===n)return current;return (/over|mais/.test(total[1])?v>n:v<n)?'GREEN':'RED';}
+      var [a,b]=splitFixtureTeams(fixture);var eq=(x,y)=>x&&y&&(x===y||(x.length>=4&&y.length>=4&&(x.includes(y)||y.includes(x))));
+      if(/^[12](?:\s*\/\s*ft)?$/.test(p))return (p[0]==='1'?info.home>info.away:info.away>info.home)?'GREEN':'RED';
+      var m=p.match(/^(.+?)\s+([+-]\d+(?:[.,]\d+)?)$/);var ml=p.match(/^(.+?)\s+(?:ml|vence)(?:\s*\(vence\))?$/);
+      if(!m&&!ml)return current;
+      var team=canonTeam((m||ml)[1]);var first=eq(team,a),second=eq(team,b);if(first===second)return current;
+      var diff=first?info.home-info.away:info.away-info.home;var value=diff+(m?Number(m[2].replace(',','.')):0);
+      return value===0?current:value>0?'GREEN':'RED';
+    }
     function evaluatePickAgainstScore(pickStr, info, currentStatus, fixtureLabel) {
       var p = String(pickStr || '').replace(/\([^)]*\bEnkis\b[^)]*\)/gi, '').toLowerCase();
       if (!info || !Number.isInteger(info.home) || !Number.isInteger(info.away) || info.home<0 || info.away<0) return currentStatus;
       if (/\b(ht|1º tempo|primeiro tempo|half time)\b/i.test(p)) return currentStatus;
 
+      info=orientScore(info,fixtureLabel);
+      if(info.home>=50&&info.away>=50)return evaluateBasketball(p,info,currentStatus,fixtureLabel);
       if (/^\s*1\s*(?:\/\s*ft)?\s*$/.test(p)) return info.home > info.away ? 'GREEN' : 'RED';
       if (/^\s*2\s*(?:\/\s*ft)?\s*$/.test(p)) return info.away > info.home ? 'GREEN' : 'RED';
       if (/^\s*x\s*(?:\/\s*ft)?\s*$/.test(p)) return info.home === info.away ? 'GREEN' : 'RED';
@@ -3141,7 +3162,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
         (d.tickets || []).forEach(t => {
           (t.legs || []).forEach(l => {
             if (eligible(l.status) && matchesTeams(l.label)) {
-              if (l.score !== info.score) { l.score = info.score; changed++; }
+              if (l.score !== orientScore(info,l.label).score) { l.score = orientScore(info,l.label).score; changed++; }
               var nextSt = evaluatePickAgainstScore(l.pick, info, l.status, l.label);
               if (l.status !== nextSt) { l.status = nextSt; changed++; }
             }
@@ -3154,14 +3175,14 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
         });
         (d.singles || []).forEach(s => {
           if (eligible(s.status) && matchesTeams(s.label)) {
-            if (s.score !== info.score) { s.score = info.score; changed++; }
+            if (s.score !== orientScore(info,s.label).score) { s.score = orientScore(info,s.label).score; changed++; }
             var nextSt = evaluatePickAgainstScore(s.pick, info, s.status, s.label);
             if (s.status !== nextSt) { s.status = nextSt; changed++; }
           }
         });
         (d.analyses || []).forEach(a => {
           if (eligible(a.status) && matchesTeams(a.teams)) {
-            if (a.score !== info.score) { a.score = info.score; changed++; }
+            if (a.score !== orientScore(info,a.teams).score) { a.score = orientScore(info,a.teams).score; changed++; }
             var nextSt = evaluatePickAgainstScore(a.pick, info, a.status, a.teams);
             if (a.status !== nextSt) { a.status = nextSt; changed++; }
           }
@@ -3204,7 +3225,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       (hub.enkis.tickets || []).filter(t => enkisTicketDate(t) === dateKey).forEach(t => {
         (t.legs || []).forEach(l => {
           if (eligible(l.status) && matchesTeams(l.match)) {
-            if (l.score !== info.score) { l.score = info.score; changed++; }
+            if (l.score !== orientScore(info,l.match).score) { l.score = orientScore(info,l.match).score; changed++; }
             var nextSt = evaluatePickAgainstScore(l.market, info, l.status, l.match);
             if (l.status !== nextSt) { l.status = nextSt; changed++; }
           }
@@ -3220,7 +3241,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
         (t.matches || []).forEach(m => {
           var fix = m.home + ' x ' + m.away;
           if (eligible(m.status) && matchesTeams(fix)) {
-            if (m.score !== info.score) { m.score = info.score; changed++; }
+            if (m.score !== orientScore(info,fix).score) { m.score = orientScore(info,fix).score; changed++; }
             var nextSt = evaluatePickAgainstScore((m.market || m.pickLabel), info, m.status, fix);
             if (m.status !== nextSt) { m.status = nextSt; changed++; }
           }
