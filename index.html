@@ -4206,8 +4206,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var totalTickets = stMult.total + stExtra.total;
       var totalRoi = totalInitial > 0 ? (totalProfit / totalInitial) * 100 : 0;
 
-      var dayKeys = ['2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
+      var dayKeys = ['2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
       var dayLabels = {
+        '2026-12-19': '📅 Sáb 19/12',
         '2026-12-18': '📅 Hoje (Sex 18/12)',
         '2026-12-17': '✅ Ontem (Qui 17/12)',
         '2026-12-16': '✅ Ontem (Qua 16/12)',
@@ -4372,8 +4373,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var simpCur = ek.simplesBank + simpProfit;
       var simpRoi = simpStaked > 0 ? (simpProfit / simpStaked) * 100 : 0;
 
-      var dayKeys = ['2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-03'];
+      var dayKeys = ['2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-03'];
       var dayLabels = {
+        '2026-12-19': '📅 Sáb 19/12',
         '2026-12-18': '📅 Hoje (Sex 18/12)',
         '2026-12-17': '✅ Ontem (Qui 17/12)',
         '2026-12-16': '✅ Ontem (Qua 16/12)',
@@ -4530,6 +4532,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
     }
 
     function megaTicketDate(t) {
+      if (t.id === 'mg_fp_19_01') return '2026-12-19';
       var txt = (t.dateLabel || '') + ' ' + (t.title || '') + ' ' + (t.id || '');
       if (txt.includes('18/12') || txt.includes('Sex 18') || txt.includes('_18_')) return '2026-12-18';
       if (txt.includes('17/12') || txt.includes('Qui 17') || txt.includes('_17_')) return '2026-12-17';
@@ -4564,8 +4567,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var cur = mg.initialBank + profit;
       var roi = staked > 0 ? (profit / staked) * 100 : 0;
 
-      var dayKeys = ['2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
+      var dayKeys = ['2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
       var dayLabels = {
+        '2026-12-19': '📅 Sáb 19/12',
         '2026-12-18': '📅 Hoje (Sex 18/12)',
         '2026-12-17': '✅ Ontem (Qui 17/12)',
         '2026-12-16': '✅ Ontem (Qua 16/12)',
@@ -4857,8 +4861,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var roi = staked > 0 ? (profit / staked) * 100 : 0;
 
       if (!tp.selectedDate || tp.selectedDate === 'ALL') tp.selectedDate = '2026-12-15';
-      var dayKeys = ['2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12'];
+      var dayKeys = ['2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12'];
       var dayLabels = {
+        '2026-12-19': '📅 Sáb 19/12',
         '2026-12-18': '📅 Hoje (Sex 18/12)',
         '2026-12-17': '✅ Ontem (Qui 17/12)',
         '2026-12-16': '✅ Ontem (Qua 16/12)',
@@ -5917,6 +5922,8 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
 
     function migrateHubData() {
       if (!hub) return;
+      if (hub.mega && Array.isArray(hub.mega.tickets) && !hub.mega.tickets.some(t=>t.id==='mg_fp_19_01')) hub.mega.tickets.unshift({"id":"mg_fp_19_01","title":"Bilhete MEGA FlashPredict 19/12 · Simulação preliminar","dateLabel":"Sáb 19/12","stake":10,"status":"PENDING","matches":[{"id":"fp19_1","home":"Manchester City","away":"Hull City","time":"12:00","league":"Premier League","market":"1","pickLabel":"1 / FT","odd":1.22,"score":"","status":"PENDING","reason":"MatchChase: probabilidade estimada 72%. Odd de referência; últimos cinco jogos e duplicidades ainda não validados. Simulação."},{"id":"fp19_2","home":"Galatasaray","away":"Alanyaspor","time":"13:00","league":"Süper Lig","market":"1","pickLabel":"1 / FT","odd":1.18,"score":"","status":"PENDING","reason":"MatchChase: probabilidade estimada 90%. Odd de referência; últimos cinco jogos e duplicidades ainda não validados. Simulação."},{"id":"fp19_3","home":"Liverpool","away":"Tottenham","time":"14:30","league":"Premier League","market":"1","pickLabel":"1 / FT","odd":1.9,"score":"","status":"PENDING","reason":"MatchChase: probabilidade estimada 56%. Odd de referência; últimos cinco jogos e duplicidades ainda não validados. Simulação."},{"id":"fp19_4","home":"Barcelona","away":"Real Sociedad","time":"17:00","league":"LaLiga","market":"1","pickLabel":"1 / FT","odd":1.14,"score":"","status":"PENDING","reason":"MatchChase: probabilidade estimada 87%. Odd de referência; últimos cinco jogos e duplicidades ainda não validados. Simulação."}]});
+      if (hub.guia && hub.guia.days && !hub.guia.days['2026-12-19']) hub.guia.days['2026-12-19']={label:'Sáb 19/12',tickets:[],singles:[],analyses:[]};
       if (!hub.enkis) hub.enkis = JSON.parse(JSON.stringify(DEFAULT_HUB.enkis));
       if (!Array.isArray(hub.enkis.tickets)) hub.enkis.tickets = [];
 
