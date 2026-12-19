@@ -3081,6 +3081,9 @@
       if (!info || !Number.isInteger(info.home) || !Number.isInteger(info.away) || info.home<0 || info.away<0) return currentStatus;
       if (/\b(ht|1º tempo|primeiro tempo|half time)\b/i.test(p)) return currentStatus;
 
+      if (/^\s*1\s*(?:\/\s*ft)?\s*$/.test(p)) return info.home > info.away ? 'GREEN' : 'RED';
+      if (/^\s*2\s*(?:\/\s*ft)?\s*$/.test(p)) return info.away > info.home ? 'GREEN' : 'RED';
+      if (/^\s*x\s*(?:\/\s*ft)?\s*$/.test(p)) return info.home === info.away ? 'GREEN' : 'RED';
       if (p.includes('1 -> over 0.5')) return info.home >= 1 ? 'GREEN' : 'RED';
       if (p.includes('2 -> over 0.5')) return info.away >= 1 ? 'GREEN' : 'RED';
       if (p.includes('1 -> under 3.5')) return info.home < 3.5 ? 'GREEN' : 'RED';
