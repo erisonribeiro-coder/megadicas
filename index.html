@@ -6676,9 +6676,21 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
       select.onchange=function(){window.megadicasFilters[hub.activeTab]=select.value;apply();};
       bar.append(select);panel.prepend(bar);apply();
     }
+    function removeDec18Basketball(){
+      var date='2026-12-18',d=hub.guia?.days?.[date];
+      var isBasket=x=>/\b(NBA|NBB|BASQUETE|BASKETBALL)\b/i.test([x.sport,x.league,x.meta,x.title,x.badge,x.pick,x.market,x.pickLabel].join(' '));
+      var fixtures=d?(d.analyses||[]).filter(isBasket).map(x=>x.teams):[];
+      var check=x=>isBasket(x)||fixtures.some(f=>sameFixture(f,x.label||x.match||x.teams||((x.home||'')+' x '+(x.away||''))));
+      if(d){d.analyses=(d.analyses||[]).filter(x=>!check(x));d.singles=(d.singles||[]).filter(x=>!check(x));d.tickets=(d.tickets||[]).filter(t=>!isBasket(t)&&!(t.legs||[]).some(check));}
+      for(var [section,dateFn,key] of [[hub.enkis,enkisTicketDate,'legs'],[hub.mega,megaTicketDate,'matches'],[hub.top,topTicketDate,'matches']]){
+        if(section?.tickets)section.tickets=section.tickets.filter(t=>dateFn(t)!==date||(!isBasket(t)&&!(t[key]||[]).some(check)));
+      }
+      Object.values(hub.futdia?.banks||{}).forEach(b=>{b.tickets=(b.tickets||[]).filter(t=>t.date!==date||!isBasket(t));});
+    }
     function renderCurrentTab() {
       migrateHubData();
       stripWomensMatchesFromHub();
+      removeDec18Basketball();
       applyFinalDec14Results();
       applyDec15VerifiedResults();
       applyDec16VerifiedResults();
