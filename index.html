@@ -5398,6 +5398,21 @@
 return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
 }
 
+    function weeklyFinancialSummary(entries,today){
+      var end=new Date(today+'T12:00:00Z'),start=new Date(end);start.setUTCDate(start.getUTCDate()-6);
+      var from=start.toISOString().slice(0,10);
+      return Array.from({length:7},(_,i)=>{var d=new Date(start);d.setUTCDate(d.getUTCDate()+i);var date=d.toISOString().slice(0,10),rows=entries.filter(e=>e.dateKey===date);return {date,count:rows.length,net:rows.reduce((a,e)=>a+e.net,0),stake:rows.reduce((a,e)=>a+e.stake,0)};});
+    }
+    function megadicasSelfTest(){
+      var checks=[
+        financialMultipleOdd([{odd:2},{odd:1.5}])===3,
+        financialMultipleOdd([{odd:2},{status:'VOID'}])===2,
+        financialMultipleOdd([{odd:2},{}])===0,
+        evaluatePickAgainstScore('1 -> under 3.5',{home:2,away:3,totalGoals:5},'PEND')==='GREEN',
+        evaluatePickAgainstScore('X2',{home:0,away:0,totalGoals:0},'PEND')==='GREEN',
+        weeklyFinancialSummary([{dateKey:'2026-12-18',net:5,stake:10}],'2026-12-18')[6].net===5
+      ];return {passed:checks.filter(Boolean).length,total:checks.length};
+    }
     function renderGestao() {
       if (!hub.gestao) hub.gestao = { tabFilter: 'ALL', selectedCalDay: '2026-12-12', dailyGoal: 30, dailyStop: 25 };
       var gs = hub.gestao;
@@ -5574,8 +5589,12 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
       var chartMax=Math.max(1,...chartKeys.map(k=>Math.abs(chartDays[k])));
       var chartHtml='<div class="card"><div class="card-title">Saldo diário · últimos 14 dias com registros</div>'+chartKeys.map(k=>'<div style="display:grid;grid-template-columns:48px 1fr 95px;align-items:center;gap:6px;margin:5px 0"><span>'+k.slice(8)+'/'+k.slice(5,7)+'</span><div style="background:var(--sub);height:12px;border-radius:4px"><div style="height:12px;border-radius:4px;background:var(--'+(chartDays[k]>=0?'green':'red')+');width:'+Math.abs(chartDays[k])/chartMax*100+'%"></div></div><span>'+fmtSigned(chartDays[k])+'</span></div>').join('')+'</div>';
       var dailyRows = allEntries.filter(e=>e.dateKey===todayKey);
+      var weeklyRows=weeklyFinancialSummary(entries,todayKey);
+      var weeklyHtml='<div class="card"><div class="card-title">Resumo dos últimos 7 dias</div>'+weeklyRows.map(w=>'<div>'+w.date.split('-').reverse().join('/')+' · '+w.count+' registros · '+fmtSigned(w.net)+'</div>').join('')+'<strong>Total: '+fmtSigned(weeklyRows.reduce((a,w)=>a+w.net,0))+'</strong></div>';
+      var selfTest=megadicasSelfTest();
+      var testHtml='<div class="card"><div class="card-title">Verificação automática</div>'+selfTest.passed+'/'+selfTest.total+' testes internos aprovados</div>';
       var dailySummary = `<div class="card"><div class="card-title">Resumo diário</div><div>${dailyRows.length} registros · ${dailyRows.filter(e=>e.isG).length} Green · ${dailyRows.filter(e=>e.isR).length} Red · ${dailyRows.filter(e=>e.isP).length} pendentes</div><div>Valor registrado: ${fmtBRL(dailyRows.reduce((a,e)=>a+e.stake,0))} · Saldo apurado: ${fmtSigned(dailyRows.reduce((a,e)=>a+e.net,0))}</div><button class="hub-mini-btn" onclick="exportMegadicasCSV()">Exportar CSV</button></div>`;
-      document.getElementById('panel-gestao').innerHTML = `${dailySummary}${chartHtml}${rankHtml}${auditHtml}${monthHtml}
+      document.getElementById('panel-gestao').innerHTML = `${dailySummary}${weeklyHtml}${chartHtml}${rankHtml}${auditHtml}${monthHtml}${testHtml}
         <div class="card">
           <div class="card-title">📊 Gestão Geral</div>
           <div class="card-sub">Valores registrados, sem estimar odds ausentes. Não altera bilhetes existentes.</div>
