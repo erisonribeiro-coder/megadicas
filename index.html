@@ -6501,19 +6501,6 @@
         audit.className = 'hub-mini-btn';
         button.insertAdjacentElement('afterend',audit);
       }
-      var check = document.getElementById('preflightMultiple');
-      if (!check) {
-        check=document.createElement('button');check.id='preflightMultiple';check.className='hub-mini-btn';check.textContent='Validar novo bilhete';
-        audit.insertAdjacentElement('afterend',check);
-        check.onclick=function(){
-          var raw=prompt('Informe os jogos do novo bilhete, um por linha, no formato: Time A x Time B | Mercado');
-          if(raw===null)return;
-          var legs=raw.split(/\r?\n/).filter(x=>x.trim()).map(x=>{var p=x.split('|');return {fixture:(p[0]||'').trim(),market:(p[1]||'').trim()};});
-          if(legs.length<2){alert('Informe pelo menos dois jogos.');return;}
-          var conflicts=validateNewMultiple(hub.globalDate,'Novo bilhete',legs);
-          alert(conflicts.length?'REPROVADO na validação:\n'+conflicts.join('\n'):'Nenhuma duplicidade detectada. Bilhete não cadastrado.');
-        };
-      }
       var duplicates = auditDuplicateMarkets(hub.globalDate);
       audit.textContent = duplicates.length ? '⚠ Duplicidades: '+duplicates.length : '✓ Sem duplicidades detectadas';
       audit.onclick = function() {
