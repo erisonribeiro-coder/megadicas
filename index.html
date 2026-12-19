@@ -595,6 +595,10 @@
       input, select, textarea { max-width:100%; }
     }
     html[data-theme="dark"]{color-scheme:dark;--bg:#0f172a;--surface:#182235;--sub:#202c40;--border:#334155;--border-strong:#475569;--text:#f1f5f9;--text-sec:#cbd5e1;--muted:#94a3b8;--primary:#60a5fa;--primary-bg:#1e3a5f;--primary-text:#bfdbfe;--green-bg:#143d2a;--green-text:#86efac;--red-bg:#451e28;--red-text:#fca5a5;--amber-bg:#453719;--amber-text:#fde68a;--purple-bg:#352653;--purple-text:#ddd6fe}
+
+    html[data-theme="dark"] .score-in { background:var(--surface); color:var(--text); border-color:var(--border-strong); -webkit-text-fill-color:var(--text); }
+    html[data-theme="dark"] .score-in::placeholder { color:var(--muted); -webkit-text-fill-color:var(--muted); opacity:1; }
+    html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]), html[data-theme="dark"] textarea, html[data-theme="dark"] select { background-color:var(--surface); color:var(--text); border-color:var(--border-strong); }
 </style>
   <meta name="theme-color" content="#2563EB" />
   <meta name="mobile-web-app-capable" content="yes" />
