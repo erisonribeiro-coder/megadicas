@@ -6434,10 +6434,15 @@
     function auditDuplicateMarkets(date) {
       var entries = [];
       function marketKey(raw) {
-        var p = String(raw || '').replace(/\([^)]*\)/g, '').toLowerCase().replace(/,/g,'.').trim();
-        if (/^(?:[^&+]* )?(x2|2x)$/.test(p)) return 'x2';
-        if (/^(?:[^&+]* )?1x$/.test(p)) return '1x';
-        return p.replace(/\s+/g,' ');
+        var p = String(raw || '').replace(/\([^)]*\bEnkis\b[^)]*\)/gi,'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/,/g,'.').trim();
+        p = p.replace(/\s*\/\s*ft$/,'').replace(/\s+/g,' ').trim();
+        if (/^(x2|2x)$/.test(p)) return 'x2';
+        if (p === '1x') return '1x';
+        var total = p.match(/^(over|under|mais de|menos de)\s*(\d+(?:\.\d+)?)\s*(?:gols?)?$/);
+        if (total) return (/^(over|mais de)$/.test(total[1])?'over ':'under ')+Number(total[2]);
+        var team = p.match(/^([12])\s*->\s*(over|under)\s*(\d+(?:\.\d+)?)$/);
+        if (team) return 'team '+team[1]+' '+team[2]+' '+Number(team[3]);
+        return p;
       }
       function add(tab, fixture, market) {
         if (fixture && market) entries.push({tab:tab,fixture:fixture,market:marketKey(market)});
