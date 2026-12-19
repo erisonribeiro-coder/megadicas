@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Megadicas · Hub de 4 Projetos</title>
   <style>
     :root {
@@ -583,7 +583,16 @@
       z-index: 3000;
     }
     .toast.show { opacity: 1; }
-  </style>
+  @media (max-width: 600px) {
+      .hub-top-row { flex-wrap: wrap; gap: 6px; }
+      .hub-actions { display:flex; flex-wrap:wrap; gap:5px; width:100%; }
+      .hub-mini-btn { min-height:36px; white-space:normal; }
+      .hub-tabs { overflow-x:auto; scrollbar-width:none; }
+      .hub-tab { min-height:44px; flex-shrink:0; }
+      .card { overflow-wrap:anywhere; }
+      input, select, textarea { max-width:100%; }
+    }
+    </style>
   <meta name="theme-color" content="#2563EB" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -5335,10 +5344,12 @@
         ? allEntries
         : allEntries.filter(x => x.tabName === activeFilter);
 
-      var todayKey = '2026-12-18';
-      var yesterdayKey = '2026-12-17';
-      var last7Keys = new Set(['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']);
-      var monthPrefix = '2026-12';
+      var todayKey = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      var baseDay = new Date(todayKey+'T12:00:00Z');
+      var dateAgo = n => new Date(baseDay.getTime()-n*86400000).toISOString().slice(0,10);
+      var yesterdayKey = dateAgo(1);
+      var last7Keys = new Set(Array.from({length:7},(_,i)=>dateAgo(i)));
+      var monthPrefix = todayKey.slice(0,7);
 
       var sumHoje = 0, stakeHoje = 0;
       var sumOntem = 0, stakeOntem = 0;
@@ -5420,9 +5431,9 @@
       // Calendário interativo (toque no dia)
       var selectedCalDay = gs.selectedCalDay || '2026-12-12';
       var calCellsHtml = '';
-      for (var dayNum = 1; dayNum <= 31; dayNum++) {
+      for (var dayNum = 1; dayNum <= new Date(Number(monthPrefix.slice(0,4)),Number(monthPrefix.slice(5,7)),0).getDate(); dayNum++) {
         var dd = String(dayNum).padStart(2, '0');
-        var dKey = `2026-12-${dd}`;
+        var dKey = `${monthPrefix}-${dd}`;
         var info = byDay[dKey];
         var selCls = dKey === selectedCalDay ? 'cal-selected' : '';
         if (!info || info.count === 0) {
