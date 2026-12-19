@@ -5223,7 +5223,9 @@
       var missingOddGreens = 0;
       var missingDateCount = 0;
 
-      var pushEntry = (tabName, dateKey, stake, odd, statusRaw, label) => {
+      var seenFinancialIds = new Set(), duplicateFinancialIds = [];
+      var pushEntry = (tabName, dateKey, stake, odd, statusRaw, label, id) => {
+        if(id){var key=JSON.stringify([tabName,dateKey,id]);if(seenFinancialIds.has(key)){duplicateFinancialIds.push(key);return;}seenFinancialIds.add(key);}
         var st = String(statusRaw || '').toUpperCase();
         var isG = st === 'GREEN' || st === 'WON';
         var isR = st === 'RED' || st === 'LOST';
@@ -5257,16 +5259,16 @@
         Object.entries(hub.guia.days).forEach(([dk, d]) => {
           (d.tickets || []).forEach(t => {
             var od = guiaCalcOdd(t);
-            pushEntry('TV', dk, t.stake, od, t.status, t.title);
+            pushEntry('TV', dk, t.stake, od, t.status, t.title, t.id);
           });
           (d.singles || []).forEach(s => {
-            pushEntry('TV', dk, s.stake || 10, s.odd, s.status, s.label);
+            pushEntry('TV', dk, s.stake || 10, s.odd, s.status, s.label, s.id);
           });
           (d.analyses || []).forEach(a => {
             var m = String(a.pick || '').match(/@\s*([0-9]+[.,][0-9]+)/);
             var explicitOdd = a.odd ? Number(a.odd) : (m ? Number(m[1].replace(',', '.')) : 0);
             if (explicitOdd > 1.0001 || a.status === 'RED') {
-              pushEntry('TV', dk, a.stake || 5, explicitOdd, a.status, a.teams);
+              pushEntry('TV', dk, a.stake || 5, explicitOdd, a.status, a.teams, a.id);
             }
           });
         });
@@ -5279,7 +5281,7 @@
           if (bk && bk.tickets) {
             bk.tickets.forEach(t => {
               var dk = t.date || resolveItemDateKey(t.dateLabel + ' ' + t.title + ' ' + t.id, '');
-              pushEntry('Futebol Dia', dk, t.stake, t.odd, t.status, t.title);
+              pushEntry('Futebol Dia', dk, t.stake, t.odd, t.status, t.title, t.id);
             });
           }
         });
@@ -5288,26 +5290,26 @@
       // 3. Fut Enkis
       if (hub.enkis && hub.enkis.tickets) {
         hub.enkis.tickets.forEach(t => {
-          var dk = resolveItemDateKey(t.title + ' ' + t.id, '');
-          pushEntry('Fut Enkis', dk, t.stake, t.odd, t.status, t.title);
+          var dk = t.date || enkisTicketDate(t);
+          pushEntry('Fut Enkis', dk, t.stake, t.odd, t.status, t.title, t.id);
         });
       }
 
       // 4. MegaMultiplas
       if (hub.mega && hub.mega.tickets) {
         hub.mega.tickets.forEach(t => {
-          var dk = resolveItemDateKey((t.dateLabel || '') + ' ' + t.title + ' ' + t.id, '');
+          var dk = t.date || megaTicketDate(t);
           var od = megaCalcOdd(t);
-          pushEntry('MegaMultiplas', dk, t.stake, od, t.status, t.title);
+          pushEntry('MegaMultiplas', dk, t.stake, od, t.status, t.title, t.id);
         });
       }
 
       // 5. Top
       if (hub.top && hub.top.tickets) {
         hub.top.tickets.forEach(t => {
-          var dk = resolveItemDateKey((t.dateLabel || '') + ' ' + t.title + ' ' + t.id, '');
+          var dk = t.date || topTicketDate(t);
           var od = topCalcOdd(t);
-          pushEntry('Top', dk, t.stake, od, t.status, t.title);
+          pushEntry('Top', dk, t.stake, od, t.status, t.title, t.id);
         });
       }
 
@@ -5465,9 +5467,12 @@
       }
 
       window.megadicasReportEntries = allEntries;
+      var monthGroups = Object.create(null);
+      allEntries.filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.dateKey)).forEach(e=>{var k=e.dateKey.slice(0,7);var m=monthGroups[k]||={net:0,green:0,red:0,pending:0};m.net+=e.net;m.green+=Number(e.isG);m.red+=Number(e.isR);m.pending+=Number(e.isP);});
+      var monthHtml='<div class="card"><div class="card-title">Histórico mensal</div>'+Object.keys(monthGroups).sort().reverse().map(k=>{var m=monthGroups[k];return '<div>'+k+' · '+fmtSigned(m.net)+' · '+m.green+' G / '+m.red+' R / '+m.pending+' pend.</div>';}).join('')+'</div>';
       var suspicious = allEntries.filter(e=>e.stake<0 || (e.isG&&!e.validOdd) || e.dateKey==='UNKNOWN');
-      var auditHtml='<div class="card"><div class="card-title">Conferência financeira</div><div>'+suspicious.length+' registros com valor negativo, data ausente ou Green sem odd válida. Nenhum registro excluído.</div></div>';
-      var rank = ['TV','ENKIS','MEGA','TOP'].map(n=>{var a=allEntries.filter(e=>e.tabName.toUpperCase()===n);return {n:n,count:a.length,net:a.reduce((v,e)=>v+e.net,0)};}).filter(x=>x.count).sort((a,b)=>b.net-a.net);
+      var auditHtml='<div class="card"><div class="card-title">Conferência financeira</div><div>'+suspicious.length+' registros com valor negativo, data ausente ou Green sem odd válida. Nenhum registro excluído. '+duplicateFinancialIds.length+' IDs repetidos desconsiderados somente neste relatório.</div></div>';
+      var rank = ['TV','FUT ENKIS','MEGAMULTIPLAS','TOP','FUTEBOL DIA'].map(n=>{var a=allEntries.filter(e=>e.tabName.toUpperCase()===n);return {n:n,count:a.length,net:a.reduce((v,e)=>v+e.net,0)};}).filter(x=>x.count).sort((a,b)=>b.net-a.net);
       var rankHtml='<div class="card"><div class="card-title">Comparativo histórico por aba</div>'+rank.map(x=>'<div>'+x.n+' · '+x.count+' registros · '+fmtSigned(x.net)+'</div>').join('')+'</div>';
       var chartDays = Object.create(null);
       entries.filter(e=>!e.isP && /^\d{4}-\d{2}-\d{2}$/.test(e.dateKey)).forEach(e=>chartDays[e.dateKey]=(chartDays[e.dateKey]||0)+e.net);
@@ -5476,7 +5481,7 @@
       var chartHtml='<div class="card"><div class="card-title">Saldo diário · últimos 14 dias com registros</div>'+chartKeys.map(k=>'<div style="display:grid;grid-template-columns:48px 1fr 95px;align-items:center;gap:6px;margin:5px 0"><span>'+k.slice(8)+'/'+k.slice(5,7)+'</span><div style="background:var(--sub);height:12px;border-radius:4px"><div style="height:12px;border-radius:4px;background:var(--'+(chartDays[k]>=0?'green':'red')+');width:'+Math.abs(chartDays[k])/chartMax*100+'%"></div></div><span>'+fmtSigned(chartDays[k])+'</span></div>').join('')+'</div>';
       var dailyRows = allEntries.filter(e=>e.dateKey===todayKey);
       var dailySummary = `<div class="card"><div class="card-title">Resumo diário</div><div>${dailyRows.length} registros · ${dailyRows.filter(e=>e.isG).length} Green · ${dailyRows.filter(e=>e.isR).length} Red · ${dailyRows.filter(e=>e.isP).length} pendentes</div><div>Valor registrado: ${fmtBRL(dailyRows.reduce((a,e)=>a+e.stake,0))} · Saldo apurado: ${fmtSigned(dailyRows.reduce((a,e)=>a+e.net,0))}</div><button class="hub-mini-btn" onclick="exportMegadicasCSV()">Exportar CSV</button></div>`;
-      document.getElementById('panel-gestao').innerHTML = `${dailySummary}${chartHtml}${rankHtml}${auditHtml}
+      document.getElementById('panel-gestao').innerHTML = `${dailySummary}${chartHtml}${rankHtml}${auditHtml}${monthHtml}
         <div class="card">
           <div class="card-title">📊 Gestão Geral</div>
           <div class="card-sub">Valores registrados, sem estimar odds ausentes. Não altera bilhetes existentes.</div>
