@@ -6695,6 +6695,17 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
       }
       Object.values(hub.futdia?.banks||{}).forEach(b=>{b.tickets=(b.tickets||[]).filter(t=>t.date!==date||!isBasket(t));});
     }
+    function renderDec19PhotoLists(){
+ const old=document.getElementById('dec19-photo-list');if(old)old.remove();
+ if(hub.globalDate!=='2026-12-19'||!['guia','enkis'].includes(hub.activeTab))return;
+ const tv=[["09:30","Brentford x Newcastle"],["09:30","Birmingham x West Ham"],["10:00","Sevilla x Racing Santander"],["11:00","Sassuolo x Parma"],["11:30","Bayer Leverkusen x Eintracht Frankfurt"],["12:00","Bournemouth x Coventry"],["12:00","Leeds x Fulham"],["12:00","Manchester City x Hull City"],["12:00","Nottingham Forest x Everton"],["12:15","Valencia x Espanyol"],["13:00","Galatasaray x Alanyaspor"],["13:00","Al Qadsiah x Al Ahli"],["14:00","Liverpool x Tottenham"],["14:00","Milan x Como"],["14:30","Osasuna x Villarreal"],["14:30","RB Leipzig x Dortmund"],["17:00","Roma x Juventus"],["17:00","Barcelona x Real Sociedad"],["19:30","Belgrano x River Plate"],["20:00","Juventude-SE x Ceará"]],ek=[["Bournemouth x Coventry","1 -> over 0.5"],["Manchester City x Hull City","1X / FT"],["Liverpool x Tottenham","1 -> over 0.5"],["Middlesbrough x Portsmouth","1 -> over 0.5"],["Southampton x Blackburn","1 -> over 0.5"],["Cambridge Utd x Stevenage","1 -> over 0.5"],["Kashima Antlers x Verdy","1 -> over 0.5"],["Bayer Leverkusen x Eintracht Frankfurt","over 1.5"],["Wellington Phoenix x Auckland FC","over 1.5"],["Almere City x Vitesse","1 -> over 0.5"],["Vancouver x New England","1 -> over 0.5"]];
+ const panel=document.getElementById('panel-'+hub.activeTab);if(!panel)return;
+ const card=document.createElement('div');card.id='dec19-photo-list';card.className='card';
+ const h=document.createElement('h3');h.textContent=hub.activeTab==='guia'?'Grade TV · 19/12 · Fotos recebidas':'Fut Enkis · 19/12 · Mercados das fotos';card.appendChild(h);
+ const note=document.createElement('p');note.className='card-sub';note.textContent='Transcrição das fotos. Horários, partidas e odds aguardam confirmação independente. Não contabilizado na banca.';card.appendChild(note);
+ (hub.activeTab==='guia'?tv:ek).forEach(a=>{const row=document.createElement('div');row.className='leg-box';row.style.padding='10px';const b=document.createElement('strong');b.textContent=a[0];const p=document.createElement('div');p.textContent=a[1];row.append(b,p);card.appendChild(row);});panel.prepend(card);
+}
+
     function renderCurrentTab() {
       migrateHubData();
       stripWomensMatchesFromHub();
@@ -6718,6 +6729,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
       updateGlobalTotalProfit();
       renderDuplicateAudit();
       renderResultFilters();
+      renderDec19PhotoLists();
     }
 
     try {
