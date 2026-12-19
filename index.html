@@ -2790,7 +2790,7 @@
     function canonTeam(raw) {
       var s = String(raw || '')
         .toLowerCase()
-        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i')
         .replace(/\(.*?\)/g, '')
         .replace(/\b(fc|sc|ac|cf|cd|sd|rc|club|de|da|do|dos|das)\b/g, ' ')
         .replace(/[^a-z0-9]+/g, ' ')
@@ -3063,7 +3063,7 @@
     };
 
     function evaluatePickAgainstScore(pickStr, info, currentStatus, fixtureLabel) {
-      var p = String(pickStr || '').toLowerCase();
+      var p = String(pickStr || '').replace(/\([^)]*\bEnkis\b[^)]*\)/gi, '').toLowerCase();
       if (!info) return currentStatus;
 
       if (p.includes('1 -> over 0.5')) return info.home >= 1 ? 'GREEN' : 'RED';
