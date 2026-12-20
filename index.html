@@ -6741,7 +6741,9 @@ function renderCurrentTab() {
         (t.matches||[]).forEach(m=>{if(m.id==='fp18_2' && String(m.market).trim()==='1' && m.score==='2-0')m.status='GREEN';});
         if(t.matches?.length && t.matches.every(m=>m.status==='GREEN'))t.status='GREEN';
       });
-      if (!hub.globalDate) hub.globalDate = '2026-12-16';
+      if(!hub.dec20DateMigration){hub.globalDate='2026-12-20';hub.dec20DateMigration=true;saveHub();}
+      if (!hub.globalDate) hub.globalDate = '2026-12-20';
+      for(const key of ['guia','enkis','mega','top','futdia'])if(hub[key])hub[key].selectedDate=hub.globalDate;
       if (hub.activeTab === 'enkis') renderEnkis();
       else if (hub.activeTab === 'mega') renderMega();
       else if (hub.activeTab === 'top') renderTop();
@@ -6752,6 +6754,7 @@ function renderCurrentTab() {
       renderResultFilters();
       renderDec19PhotoLists();
       renderSourceDec20();
+      if(hub.globalDate==='2026-12-20'&&hub.activeTab==='enkis'){const p=document.getElementById('panel-enkis');if(p){const n=document.createElement('div');n.className='card';n.textContent='20/12: aguardando novas seleções Enkis. Os 14 acertos da imagem estão na data 19/12.';p.prepend(n);}}
     }
 
     try {
