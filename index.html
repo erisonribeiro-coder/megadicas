@@ -4206,8 +4206,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var totalTickets = stMult.total + stExtra.total;
       var totalRoi = totalInitial > 0 ? (totalProfit / totalInitial) * 100 : 0;
 
-      var dayKeys = ['2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
+      var dayKeys = ['2026-12-20','2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
       var dayLabels = {
+        '2026-12-20':'📅 Dom 20/12',
         '2026-12-19': '📅 Sáb 19/12',
         '2026-12-18': '📅 Hoje (Sex 18/12)',
         '2026-12-17': '✅ Ontem (Qui 17/12)',
@@ -4324,6 +4325,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
     }
 
     function enkisTicketDate(t) {
+      if(/20\/12|_20_/.test((t.dateLabel||'')+' '+(t.id||'')))return '2026-12-20';
       if(String(t.id).startsWith('ek_19_'))return '2026-12-19';
       var txt = (t.title || '') + ' ' + (t.id || '');
       if (txt.includes('18/12') || txt.includes('Sex 18') || txt.includes('_18_')) return '2026-12-18';
@@ -4374,8 +4376,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var simpCur = ek.simplesBank + simpProfit;
       var simpRoi = simpStaked > 0 ? (simpProfit / simpStaked) * 100 : 0;
 
-      var dayKeys = ['2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-03'];
+      var dayKeys = ['2026-12-20','2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-03'];
       var dayLabels = {
+        '2026-12-20':'📅 Dom 20/12',
         '2026-12-19': '📅 Sáb 19/12',
         '2026-12-18': '📅 Hoje (Sex 18/12)',
         '2026-12-17': '✅ Ontem (Qui 17/12)',
@@ -4533,6 +4536,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
     }
 
     function megaTicketDate(t) {
+      if(/20\/12|_20_/.test((t.dateLabel||'')+' '+(t.id||'')))return '2026-12-20';
       if (t.id === 'mg_fp_19_01') return '2026-12-19';
       var txt = (t.dateLabel || '') + ' ' + (t.title || '') + ' ' + (t.id || '');
       if (txt.includes('18/12') || txt.includes('Sex 18') || txt.includes('_18_')) return '2026-12-18';
@@ -4568,8 +4572,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var cur = mg.initialBank + profit;
       var roi = staked > 0 ? (profit / staked) * 100 : 0;
 
-      var dayKeys = ['2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
+      var dayKeys = ['2026-12-20','2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
       var dayLabels = {
+        '2026-12-20':'📅 Dom 20/12',
         '2026-12-19': '📅 Sáb 19/12',
         '2026-12-18': '📅 Hoje (Sex 18/12)',
         '2026-12-17': '✅ Ontem (Qui 17/12)',
@@ -4825,6 +4830,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
     }
 
     function topTicketDate(t) {
+      if(/20\/12|_20_/.test((t.dateLabel||'')+' '+(t.id||'')))return '2026-12-20';
       if(t.id==='top_19_01')return '2026-12-19';
       var txt = (t.dateLabel || '') + ' ' + (t.title || '') + ' ' + (t.id || '');
       if (txt.includes('18/12') || txt.includes('Sex 18') || txt.includes('_18_')) return '2026-12-18';
@@ -4863,8 +4869,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var roi = staked > 0 ? (profit / staked) * 100 : 0;
 
       if (!tp.selectedDate || tp.selectedDate === 'ALL') tp.selectedDate = '2026-12-15';
-      var dayKeys = ['2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12'];
+      var dayKeys = ['2026-12-20','2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12'];
       var dayLabels = {
+        '2026-12-20':'📅 Dom 20/12',
         '2026-12-19': '📅 Sáb 19/12',
         '2026-12-18': '📅 Hoje (Sex 18/12)',
         '2026-12-17': '✅ Ontem (Qui 17/12)',
@@ -5924,6 +5931,9 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
 
     function migrateHubData() {
       if (!hub) return;
+      if(hub.guia?.days){const d=hub.guia.days['2026-12-20']||(hub.guia.days['2026-12-20']={label:'Dom 20/12',tickets:[],singles:[],analyses:[]});if(!d.tickets.some(t=>t.id==='g20-01'))d.tickets.push({"id":"g20-01","title":"TV 20/12 · Múltipla de referência","badge":"Simulação","stake":0,"status":"PEND","legs":[{"matchId":"m20-0","label":"PSV x PEC Zwolle","time":"16:00","league":"Eredivisie","pick":"PSV vence","odd":1.12,"score":"","status":"PEND"},{"matchId":"m20-1","label":"Arsenal x Manchester United","time":"13:30","league":"Premier League","pick":"Arsenal vence","odd":1.38,"score":"","status":"PEND"},{"matchId":"m20-2","label":"Beşiktaş x Rizespor","time":"13:00","league":"Süper Lig","pick":"Beşiktaş vence","odd":1.38,"score":"","status":"PEND"}]});}
+      if(hub.mega?.tickets&&!hub.mega.tickets.some(t=>t.id==='mg_fp_20_01'))hub.mega.tickets.unshift({"id":"mg_fp_20_01","title":"FlashPredict 20/12 · 2 seleções provisórias","dateLabel":"Dom 20/12","stake":0,"status":"PENDING","matches":[{"id":"fp20_3","home":"Andorra","away":"Cádiz","time":"","league":"","market":"1","pickLabel":"1 / FT","odd":1.62,"score":"","status":"PENDING","reason":"Cotação de referência da pesquisa anterior; partida e odd não reconfirmadas."},{"id":"fp20_4","home":"Rangers","away":"Hearts","time":"","league":"","market":"1","pickLabel":"1 / FT","odd":1.6,"score":"","status":"PENDING","reason":"Cotação de referência da pesquisa anterior; partida e odd não reconfirmadas."}]});
+      if(hub.top?.tickets&&!hub.top.tickets.some(t=>t.id==='top_20_01'))hub.top.tickets.unshift({"id":"top_20_01","title":"TOP 20/12 · Simulação","dateLabel":"Dom 20/12","stake":0,"status":"PENDING","matches":[{"id":"top20_0","home":"Arsenal","away":"Manchester United","time":"13:30","league":"Premier League","market":"1","pickLabel":"1 / FT","odd":1.38,"score":"","status":"PENDING","reason":"Cotação de referência da pesquisa anterior; partida e odd não reconfirmadas.","sourceTab":"FlashPredict"},{"id":"top20_1","home":"Andorra","away":"Cádiz","time":"","league":"","market":"1","pickLabel":"1 / FT","odd":1.62,"score":"","status":"PENDING","reason":"Cotação de referência da pesquisa anterior; partida e odd não reconfirmadas.","sourceTab":"FlashPredict"},{"id":"top20_2","home":"Rangers","away":"Hearts","time":"","league":"","market":"1","pickLabel":"1 / FT","odd":1.6,"score":"","status":"PENDING","reason":"Cotação de referência da pesquisa anterior; partida e odd não reconfirmadas.","sourceTab":"FlashPredict"}]});
       if(hub.guia?.days&&!hub.guia.days['2026-12-20'])hub.guia.days['2026-12-20']={label:'Dom 20/12',tickets:[],singles:[],analyses:[]};
       if(hub.enkis?.tickets&&!hub.enkis.tickets.some(t=>t.id==='ek_19_1'))hub.enkis.tickets.unshift(...[{"id":"ek_19_1","title":"Bilhete 01 · Múltipla Conservadora Sáb 19/12","profile":"Conservador · simulação","stake":10,"legs":[{"match":"Bournemouth x Coventry","time":"12:00","league":"Premier League","market":"1 -> over 0.5","legOdd":"1,04","reason":"PowerPlay / Legalbet; MatchChase 87%.","score":"","status":"PENDENTE"},{"match":"Middlesbrough x Portsmouth","time":"12:00","league":"Championship","market":"1 -> over 0.5","legOdd":"1,08","reason":"LEON; marcou em 10 de 10 jogos em casa.","score":"","status":"PENDENTE"},{"match":"Southampton x Blackburn","time":"12:00","league":"Championship","market":"1 -> over 0.5","legOdd":"1,05","reason":"Fonbet; marcou nos últimos cinco.","score":"","status":"PENDENTE"},{"match":"Liverpool x Tottenham","time":"14:30","league":"Premier League","market":"1 -> over 0.5","legOdd":"1,14","reason":"Twin; mercado total do mandante.","score":"","status":"PENDENTE"}],"odd":1.3444704,"status":"PENDENTE","pureCopy":"Bournemouth x Coventry · 1 -> over 0.5\nMiddlesbrough x Portsmouth · 1 -> over 0.5\nSouthampton x Blackburn · 1 -> over 0.5\nLiverpool x Tottenham · 1 -> over 0.5"}]);
       if(!hub.top)hub.top=JSON.parse(JSON.stringify(DEFAULT_HUB.top));
