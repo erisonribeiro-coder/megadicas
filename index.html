@@ -6742,8 +6742,10 @@ d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:
 d.querySelector('#lab-close').onclick=()=>d.close();d.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{days=Number(b.dataset.days);draw()});let sim=()=>{let a=Number(d.querySelector('#lab-stake').value),b=Number(d.querySelector('#lab-odd').value);d.querySelector('#lab-sim').textContent=a>=0&&b>=1?'Se ganhar: '+money(a*(b-1))+' · se perder: '+money(-a):'Valores inválidos';};d.querySelector('#lab-stake').oninput=sim;d.querySelector('#lab-odd').oninput=sim;sim();}
 draw();d.showModal();}
 function installMegadicasLab(){if(document.getElementById('lab-btn'))return;let b=document.createElement('button');b.id='lab-btn';b.className='hub-mini-btn';b.textContent='Laboratório';b.onclick=openMegadicasLab;document.getElementById('btnAtualizar')?.insertAdjacentElement('afterend',b);}
+function applyConfirmedDec20Stakes(){if(hub.confirmedDec20Stakes)return;let rows=[...(hub.guia?.days?.['2026-12-20']?.tickets||[]),...(hub.mega?.tickets||[]),...(hub.top?.tickets||[])];let ids=['g20-01','mg_fp_20_01','top_20_01'];if(!ids.every(id=>rows.some(t=>t.id===id)))return;for(let t of rows.filter(t=>ids.includes(t.id))){if(Number(t.stake)===0)t.stake=10;t.title=t.title.replace('Simulação','Aposta registrada').replace('Múltipla de referência','Múltipla registrada');if(t.badge==='Simulação')t.badge='Aposta registrada';}hub.confirmedDec20Stakes=true;saveHub();}
 function renderCurrentTab() {
       migrateHubData();
+      applyConfirmedDec20Stakes();
       stripWomensMatchesFromHub();
       removeDec18Basketball();
       applyFinalDec14Results();
