@@ -5704,7 +5704,7 @@ return {allEntries,missingOddGreens,missingDateCount,duplicateFinancialIds};
           <div class="gestao-kpi-grid">
             <div class="gestao-kpi-box">
               <div class="gestao-kpi-lbl">Hoje</div>
-              <div class="gestao-kpi-val ${sumHoje > 0 ? 'pos' : sumHoje < 0 ? 'neg' : ''}">${fmtSigned(sumHoje)}</div>
+              <div class="gestao-kpi-val ${sumHoje > 0 ? 'pos' : sumHoje < 0 ? 'neg' : ''}">${fmtSigned(sumHoje)}</div><div style="font-size:11px;line-height:1.6">Apostado hoje: <b>${fmtBRL(entries.filter(e=>e.dateKey===todayKey&&e.validStake).reduce((a,e)=>a+e.stake,0))}</b><br>Pendente: ${fmtBRL(entries.filter(e=>e.dateKey===todayKey&&e.isP&&e.validStake).reduce((a,e)=>a+e.stake,0))}<br>Encerrado: ${fmtBRL(stakeHoje)}</div>
               <div class="gestao-roi-sub">${fmtRoiPct(sumHoje, stakeHoje)}</div>
             </div>
             <div class="gestao-kpi-box">
