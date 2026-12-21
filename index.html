@@ -6743,9 +6743,12 @@ d.querySelector('#lab-close').onclick=()=>d.close();d.querySelectorAll('[data-da
 draw();d.showModal();}
 function installMegadicasLab(){if(document.getElementById('lab-btn'))return;let b=document.createElement('button');b.id='lab-btn';b.className='hub-mini-btn';b.textContent='Laboratório';b.onclick=openMegadicasLab;document.getElementById('btnAtualizar')?.insertAdjacentElement('afterend',b);}
 function applyConfirmedDec20Stakes(){let rows=[...(hub.guia?.days?.['2026-12-20']?.tickets||[]),...(hub.mega?.tickets||[]),...(hub.top?.tickets||[])];let ids=['g20-01','mg_fp_20_01','top_20_01'];for(let t of rows.filter(t=>ids.includes(t.id))){if(Number(t.stake)===0)t.stake=10;t.title=t.title.replace('Simulação','Aposta registrada').replace('Múltipla de referência','Múltipla registrada');if(t.badge==='Simulação')t.badge='Aposta registrada';}hub.confirmedDec20Stakes=true;saveHub();}
+function renderDec21Sources(){let p=document.getElementById('panel-'+hub.activeTab);if(!p||hub.globalDate!=='2026-12-21')return;document.getElementById('dec21-source')?.remove();let data={"guia":[["11:45","Al Riyadh x Al Hilal","Saudi League"],["14:00","Trabzonspor x Kocaelispor","Süper Lig"],["14:30","Al Ittihad x Al Shabab","Saudi League"],["15:45","Rio Ave x Benfica","Liga Portugal"],["17:00","Chelsea x Aston Villa","Premier League"],["17:00","Athletic Bilbao x Real Betis","LaLiga"],["17:45","Famalicão x Porto","Liga Portugal"]],"enkis":[["Chelsea x Aston Villa","over 1.5","Premier League"],["Famalicão x Porto","2 -> over 0.5","Liga Portugal"],["Rio Ave x Benfica","2 / FT","Liga Portugal"],["Al Riyadh x Al Hilal","over 1.5","Saudi League"],["Lierse K. x Genk U23","over 1.5","Challenger League"],["Univ. Craiova x Otelul","1 -> over 0.5","Superliga"],["Maccabi Haifa x Maccabi Tel Aviv","2 -> over 0.5","Ligat ha'Al"],["Muglaspor x Keciorengucu","2 -> over 0.5","1. Lig"],["Mumbai City x Inter Kashi","1X / FT","India ISL"],["Waterhouse x Portmore","1X / FT","Premier League Jamaica"]],"mega":[["Trabzonspor","Kocaelispor",1.44,"Süper Lig"],["Athletic Bilbao","Real Betis",1.98,"LaLiga"],["Famalicão","Porto",1.41,"Liga Portugal"],["Univ. Craiova","Otelul",1.27,"Superliga"]],"top":[]};let rows=data[hub.activeTab];if(!rows)return;let c=document.createElement('div');c.id='dec21-source';c.className='card';let h=document.createElement('div');h.className='card-title';h.textContent=({guia:'TV Guia · 21/12 · grade da imagem',enkis:'Enkis · 21/12 · mercados originais',mega:'FlashPredict V2 · pesquisa preliminar',top:'TOP · aguardando validação estatística'})[hub.activeTab];c.append(h);for(let row of rows){let e=document.createElement('div');e.className='leg-box';e.textContent=row.join(' · ');c.append(e);}let n=document.createElement('p');n.textContent=hub.activeTab==='mega'?'Cotações 1X2 de referência: 24score.com, não são bilhete validado. Últimos 5/10 e casa/fora ainda não conferidos.':hub.activeTab==='enkis'?'Mercados transcritos; odds e horários não informados na imagem.':hub.activeTab==='top'?'Sem seleção definitiva até concluir a pesquisa V2.':'Horários conforme imagem; conferir eventuais alterações.';c.append(n);p.prepend(c);}
 function renderCurrentTab() {
       migrateHubData();
       applyConfirmedDec20Stakes();
+      if(!hub.guia.days['2026-12-21'])hub.guia.days['2026-12-21']={label:'Seg 21/12',tickets:[],singles:[],analyses:[]};
+      if(!hub.dec21DateMigration){hub.globalDate='2026-12-21';hub.dec21DateMigration=true;saveHub();}
       stripWomensMatchesFromHub();
       removeDec18Basketball();
       applyFinalDec14Results();
@@ -6772,6 +6775,7 @@ function renderCurrentTab() {
       renderResultFilters();
       renderDec19PhotoLists();
       renderSourceDec20();
+      renderDec21Sources();
       installMegadicasLab();
       if(hub.globalDate==='2026-12-20'&&hub.activeTab==='enkis'){const p=document.getElementById('panel-enkis');if(p){const n=document.createElement('div');n.className='card';n.textContent='20/12: aguardando novas seleções Enkis. Os 14 acertos da imagem estão na data 19/12.';p.prepend(n);}}
     }
