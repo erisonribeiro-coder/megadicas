@@ -4325,6 +4325,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
     }
 
     function enkisTicketDate(t) {
+      if(typeof t.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && t.date>='2026-12-22')return t.date;
       if(t.date==='2026-12-21'||/_21_/.test(t.id||''))return '2026-12-21';
       if(/20\/12|_20_/.test((t.dateLabel||'')+' '+(t.id||'')))return '2026-12-20';
       if(String(t.id).startsWith('ek_19_'))return '2026-12-19';
@@ -4537,6 +4538,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
     }
 
     function megaTicketDate(t) {
+      if(typeof t.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && t.date>='2026-12-22')return t.date;
       if(t.date==='2026-12-21'||/_21_/.test(t.id||''))return '2026-12-21';
       if(/20\/12|_20_/.test((t.dateLabel||'')+' '+(t.id||'')))return '2026-12-20';
       if (t.id === 'mg_fp_19_01') return '2026-12-19';
@@ -4832,6 +4834,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
     }
 
     function topTicketDate(t) {
+      if(typeof t.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && t.date>='2026-12-22')return t.date;
       if(t.date==='2026-12-21'||/_21_/.test(t.id||''))return '2026-12-21';
       if(/20\/12|_20_/.test((t.dateLabel||'')+' '+(t.id||'')))return '2026-12-20';
       if(t.id==='top_19_01')return '2026-12-19';
@@ -6779,6 +6782,8 @@ let megadicasInitializedHub=null;
       });
       if(!hub.dec20DateMigration){hub.globalDate='2026-12-20';hub.dec20DateMigration=true;saveHub();}
       if(!hub.dec23DateMigration){hub.globalDate='2026-12-23';hub.dec23DateMigration=true;saveHub();}
+      if(!hub.dec23FilterFix){hub.globalDate='2026-12-23';hub.dec23FilterFix=true;}
+      saveHub();
       megadicasInitializedHub=hub;
       }
       if (!hub.globalDate) hub.globalDate = '2026-12-20';
