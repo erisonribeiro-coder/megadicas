@@ -6786,6 +6786,8 @@ let megadicasInitializedHub=null;
       if(!hub.dec23DateMigration){hub.globalDate='2026-12-23';hub.dec23DateMigration=true;saveHub();}
       if(!hub.dec23FilterFix){hub.globalDate='2026-12-23';hub.dec23FilterFix=true;}
       saveHub();
+      for(const t of hub.enkis.tickets.filter(t=>t.id==='ek_23_01'))for(const l of t.legs){if(/FAR Rabat/i.test(l.match)&&!['GREEN','RED'].includes(l.status)){l.score='2-0';l.reason='Placar parcial Flashscore; aguardando final';}if(/Durban/i.test(l.match)){l.reason='Adiado (HalaScore)';}if(/Porto B/i.test(l.match)){l.reason='Calendário oficial: 22/12; conferir resultado';}if(/Kasimpasa/i.test(l.match)){l.reason='Confronto não confirmado';}}
+      saveHub();
       megadicasInitializedHub=hub;
       }
       if (!hub.globalDate) hub.globalDate = '2026-12-20';
