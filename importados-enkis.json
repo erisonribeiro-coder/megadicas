@@ -98,6 +98,96 @@
       "liga": "Premiership",
       "fonte": "Imagem Enki.stats",
       "status": "A verificar"
+    },
+    {
+      "data": "2026-12-28",
+      "mandante": "Porto",
+      "visitante": "Nacional",
+      "mercado": "1 / FT",
+      "liga": "Liga Portugal",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-28",
+      "mandante": "Gil Vicente",
+      "visitante": "Arouca",
+      "mercado": "1 / Handicap (2:0)",
+      "liga": "Liga Portugal",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-28",
+      "mandante": "Maritimo",
+      "visitante": "Braga",
+      "mercado": "2 -> over 0.5",
+      "liga": "Liga Portugal",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-28",
+      "mandante": "AFS",
+      "visitante": "FC Porto B",
+      "mercado": "2 -> over 0.5",
+      "liga": "Liga Portugal",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-28",
+      "mandante": "Carlisle",
+      "visitante": "Hartlepool",
+      "mercado": "1 -> over 0.5",
+      "liga": "National League",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-28",
+      "mandante": "FC Halifax",
+      "visitante": "Scunthorpe",
+      "mercado": "1 -> over 0.5",
+      "liga": "National League",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-28",
+      "mandante": "WS Wanderers W",
+      "visitante": "Canberra W",
+      "mercado": "2 -> over 0.5",
+      "liga": "A-League W",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-28",
+      "mandante": "El Gouna",
+      "visitante": "Ghazl El Mahallah",
+      "mercado": "2 / Handicap (0:2)",
+      "liga": "Premier League",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-28",
+      "mandante": "Al Ahly",
+      "visitante": "Al Ittihad",
+      "mercado": "1X / FT",
+      "liga": "Premier League",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
+    },
+    {
+      "data": "2026-12-28",
+      "mandante": "Montego Bay",
+      "visitante": "Racing United",
+      "mercado": "1X / FT",
+      "liga": "Premier League",
+      "fonte": "Imagem Enki.stats",
+      "status": "A verificar"
     }
   ]
 }
