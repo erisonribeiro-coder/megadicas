@@ -656,6 +656,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
     </nav>
   </header>
 
+  <div id="globalDateBar" style="display:flex;gap:6px;overflow-x:auto;padding:8px;align-items:center;position:sticky;top:0;z-index:20;background:var(--bg,#fff)"></div>
   <section id="panel-guia" class="hub-panel active"></section>
   <section id="panel-enkis" class="hub-panel"></section>
   <section id="panel-mega" class="hub-panel"></section>
@@ -3685,7 +3686,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
 
     function refreshCalendar() {
       var today = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-      var keys = new Set(GLOBAL_DATES.map(d=>d.key).concat(Object.keys(hub.guia.days || {}),today));
+      var keys = new Set(GLOBAL_DATES.map(d=>d.key).concat(Object.keys(hub.guia.days || {}), ...['enkis','mega','top'].map(k=>(hub[k]?.tickets||[]).map(t=>t.date).filter(Boolean)),today));
       GLOBAL_DATES = Array.from(keys).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().reverse().map(k=>({key:k,label:(k===today?'📅 Hoje · ':'📅 ')+new Date(k+'T12:00:00Z').toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'short',day:'2-digit',month:'2-digit'})}));
     }
     function renderGlobalDateBar() {
@@ -4206,27 +4207,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var totalTickets = stMult.total + stExtra.total;
       var totalRoi = totalInitial > 0 ? (totalProfit / totalInitial) * 100 : 0;
 
-      var dayKeys = ['2026-12-20','2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
-      var dayLabels = {
-        '2026-12-20':'📅 Dom 20/12',
-        '2026-12-19': '📅 Sáb 19/12',
-        '2026-12-18': '📅 Hoje (Sex 18/12)',
-        '2026-12-17': '✅ Ontem (Qui 17/12)',
-        '2026-12-16': '✅ Ontem (Qua 16/12)',
-        '2026-12-15': '✅ Ontem (Ter 15/12)',
-        '2026-12-14': '✅ Ontem (Seg 14/12)',
-        '2026-12-13': '✅ Ontem (Dom 13/12)',
-        '2026-12-12': '📅 Do Dia (Sáb 12/12)',
-        '2026-12-11': '✅ Sex 11/12',
-        '2026-12-10': '✅ Qui 10/12',
-        '2026-12-09': '✅ Qua 09/12',
-        '2026-12-08': '📅 Ter 08/12',
-        '2026-12-07': '📅 Seg 07/12',
-        '2026-12-06': '📅 Dom 06/12',
-        '2026-12-05': '📅 Sáb 05/12',
-        '2026-12-04': '📅 Sex 04/12',
-        '2026-12-03': '📅 Qui 03/12'
-      };
+      refreshCalendar();
+      var dayKeys = GLOBAL_DATES.map(d=>d.key);
+      var dayLabels = Object.fromEntries(GLOBAL_DATES.map(d=>[d.key,d.label]));
       var multFiltered = bMult.tickets.filter(t => t.date === fd.selectedDate);
       var extraFiltered = bExtra.tickets.filter(t => t.date === fd.selectedDate);
 
@@ -4378,26 +4361,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var simpCur = ek.simplesBank + simpProfit;
       var simpRoi = simpStaked > 0 ? (simpProfit / simpStaked) * 100 : 0;
 
-      var dayKeys = ['2026-12-20','2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-03'];
-      var dayLabels = {
-        '2026-12-20':'📅 Dom 20/12',
-        '2026-12-19': '📅 Sáb 19/12',
-        '2026-12-18': '📅 Hoje (Sex 18/12)',
-        '2026-12-17': '✅ Ontem (Qui 17/12)',
-        '2026-12-16': '✅ Ontem (Qua 16/12)',
-        '2026-12-15': '✅ Ontem (Ter 15/12)',
-        '2026-12-14': '✅ Ontem (Seg 14/12)',
-        '2026-12-13': '✅ Ontem (Dom 13/12)',
-        '2026-12-12': '📅 Do Dia (Sáb 12/12)',
-        '2026-12-11': '✅ Sex 11/12',
-        '2026-12-10': '✅ Qui 10/12',
-        '2026-12-09': '✅ Qua 09/12',
-        '2026-12-08': '📅 Ter 08/12',
-        '2026-12-07': '📅 Seg 07/12',
-        '2026-12-06': '📅 Dom 06/12',
-        '2026-12-05': '📅 Sáb 05/12',
-        '2026-12-03': '📅 Qui 03/12'
-      };
+      refreshCalendar();
+      var dayKeys = GLOBAL_DATES.map(d=>d.key);
+      var dayLabels = Object.fromEntries(GLOBAL_DATES.map(d=>[d.key,d.label]));
       var filteredTickets = ek.tickets.filter(t => enkisTicketDate(t) === ek.selectedDate);
 
       var cardsHtml = filteredTickets.map(t => {
@@ -4576,27 +4542,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var cur = mg.initialBank + profit;
       var roi = staked > 0 ? (profit / staked) * 100 : 0;
 
-      var dayKeys = ['2026-12-20','2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12', '2026-12-11', '2026-12-10', '2026-12-09', '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'];
-      var dayLabels = {
-        '2026-12-20':'📅 Dom 20/12',
-        '2026-12-19': '📅 Sáb 19/12',
-        '2026-12-18': '📅 Hoje (Sex 18/12)',
-        '2026-12-17': '✅ Ontem (Qui 17/12)',
-        '2026-12-16': '✅ Ontem (Qua 16/12)',
-        '2026-12-15': '✅ Ontem (Ter 15/12)',
-        '2026-12-14': '✅ Ontem (Seg 14/12)',
-        '2026-12-13': '✅ Ontem (Dom 13/12)',
-        '2026-12-12': '📅 Do Dia (Sáb 12/12)',
-        '2026-12-11': '✅ Sex 11/12',
-        '2026-12-10': '✅ Qui 10/12',
-        '2026-12-09': '✅ Qua 09/12',
-        '2026-12-08': '📅 Ter 08/12',
-        '2026-12-07': '📅 Seg 07/12',
-        '2026-12-06': '📅 Dom 06/12',
-        '2026-12-05': '📅 Sáb 05/12',
-        '2026-12-04': '📅 Sex 04/12',
-        '2026-12-03': '📅 Qui 03/12'
-      };
+      refreshCalendar();
+      var dayKeys = GLOBAL_DATES.map(d=>d.key);
+      var dayLabels = Object.fromEntries(GLOBAL_DATES.map(d=>[d.key,d.label]));
       var filteredTickets = mg.selectedDate === 'ALL'
         ? mg.tickets
         : mg.tickets.filter(t => megaTicketDate(t) === mg.selectedDate);
@@ -4875,18 +4823,9 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var roi = staked > 0 ? (profit / staked) * 100 : 0;
 
       if (!tp.selectedDate || tp.selectedDate === 'ALL') tp.selectedDate = '2026-12-15';
-      var dayKeys = ['2026-12-20','2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-12-12'];
-      var dayLabels = {
-        '2026-12-20':'📅 Dom 20/12',
-        '2026-12-19': '📅 Sáb 19/12',
-        '2026-12-18': '📅 Hoje (Sex 18/12)',
-        '2026-12-17': '✅ Ontem (Qui 17/12)',
-        '2026-12-16': '✅ Ontem (Qua 16/12)',
-        '2026-12-15': '✅ Ontem (Ter 15/12)',
-        '2026-12-14': '✅ Ontem (Seg 14/12)',
-        '2026-12-13': '✅ Ontem (Dom 13/12)',
-        '2026-12-12': '✅ Sáb 12/12'
-      };
+      refreshCalendar();
+      var dayKeys = GLOBAL_DATES.map(d=>d.key);
+      var dayLabels = Object.fromEntries(GLOBAL_DATES.map(d=>[d.key,d.label]));
       var filteredTopTickets = (tp.tickets || []).filter(t => topTicketDate(t) === tp.selectedDate);
 
       var isWaitingTv = (tp.selectedDate === '2026-12-18' && tp.lockedUntilTvClosed);
@@ -6793,15 +6732,18 @@ let megadicasInitializedHub=null;
       if(!hub.mega.tickets.some(t=>t.id==='mg_fp_30_01'))hub.mega.tickets.unshift({"id":"mg_fp_30_01","title":"30/12 · Simulação de referência","date":"2026-12-30","dateLabel":"Qua 30/12","stake":0,"status":"PENDING","matches":[{"id":"mg_fp_30_01_0","home":"Manchester United","away":"Sunderland","time":"16:30","league":"Premier League","market":"1","pickLabel":"1","odd":1.63,"score":"","status":"PENDING","reason":"Cotação de referência Footmines; validação V2 incompleta."},{"id":"mg_fp_30_01_1","home":"Fulham","away":"Arsenal","time":"16:30","league":"Premier League","market":"2","pickLabel":"2","odd":1.55,"score":"","status":"PENDING","reason":"Cotação de referência Footmines; validação V2 incompleta."},{"id":"mg_fp_30_01_2","home":"Ipswich Town","away":"Chelsea","time":"17:15","league":"Premier League","market":"2","pickLabel":"2","odd":1.69,"score":"","status":"PENDING","reason":"Cotação de referência Footmines; validação V2 incompleta."},{"id":"mg_fp_30_01_3","home":"Dundee United","away":"Celtic","time":"16:45","league":"Premiership","market":"2","pickLabel":"2","odd":1.54,"score":"","status":"PENDING","reason":"Cotação de referência Footmines; validação V2 incompleta."}]});
       if(!hub.top.tickets.some(t=>t.id==='top_30_01'))hub.top.tickets.unshift({"id":"top_30_01","title":"30/12 · Simulação de referência","date":"2026-12-30","dateLabel":"Qua 30/12","stake":0,"status":"PENDING","matches":[{"id":"top_30_01_0","home":"Manchester United","away":"Sunderland","time":"16:30","league":"Premier League","market":"1","pickLabel":"1","odd":1.63,"score":"","status":"PENDING","reason":"Cotação de referência Footmines; validação V2 incompleta."},{"id":"top_30_01_1","home":"Fulham","away":"Arsenal","time":"16:30","league":"Premier League","market":"2","pickLabel":"2","odd":1.55,"score":"","status":"PENDING","reason":"Cotação de referência Footmines; validação V2 incompleta."},{"id":"top_30_01_2","home":"Ipswich Town","away":"Chelsea","time":"17:15","league":"Premier League","market":"2","pickLabel":"2","odd":1.69,"score":"","status":"PENDING","reason":"Cotação de referência Footmines; validação V2 incompleta."}]});
       if(!hub.dec30Migration){hub.globalDate='2026-12-30';hub.dec30Migration=true;}saveHub();
+      if(!hub.dynamicCalendarV1){hub.globalDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());hub.dynamicCalendarV1=true;saveHub();}
       megadicasInitializedHub=hub;
       }
-      if (!hub.globalDate) hub.globalDate = '2026-12-20';
+      if (!hub.globalDate) hub.globalDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      if(hub.gestao)hub.gestao.selectedCalDay=hub.globalDate;
       for(const key of ['guia','enkis','mega','top','futdia'])if(hub[key])hub[key].selectedDate=hub.globalDate;
       if (hub.activeTab === 'enkis') renderEnkis();
       else if (hub.activeTab === 'mega') renderMega();
       else if (hub.activeTab === 'top') renderTop();
       else if (hub.activeTab === 'gestao') renderGestao();
       else renderGuia();
+      renderGlobalDateBar();
       updateGlobalTotalProfit();
       renderDuplicateAudit();
       renderResultFilters();
