@@ -3911,7 +3911,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var indCurBank = g.singlesBank + indProfit;
       var indRoi = indStaked > 0 ? (indProfit / indStaked) * 100 : 0;
 
-      var day = (g.days && g.days[g.selectedDate]) || Object.values(g.days || {})[0] || { label: 'Sáb 12/12', tickets: [], singles: [], analyses: [] };
+      var day = (g.days && g.days[g.selectedDate]) || { label: g.selectedDate, tickets: [], singles: [], analyses: [] };
 
       var dayMultiples = (day.tickets || []).filter(t=>g.selectedDate<'2026-12-18'||!(t.legs||[]).some(l=>/\b(NBA|NBB)\b|basquete/i.test(l.league||''))).slice(0, 1);
       var ticketsHtml = dayMultiples.map(t => {
@@ -4083,7 +4083,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
             <div class="kpi-card"><div class="kpi-lbl">ROI Individ.</div><div class="kpi-val ${indRoi >= 0 ? 'pos' : 'neg'}">${indRoi >= 0 ? '+' : ''}${indRoi.toFixed(1)}%</div></div>
           </div>
           <div class="pill-row" style="margin-bottom:0;">
-            ${Object.keys(g.days).map(dk => `<button type="button" class="pill-btn ${g.selectedDate === dk ? 'active' : ''}" onclick="guiaSelectDate('${dk}')">${g.days[dk].label}</button>`).join('')}
+            ${(refreshCalendar(), GLOBAL_DATES).map(d => `<button type="button" class="pill-btn ${g.selectedDate === d.key ? 'active' : ''}" onclick="guiaSelectDate('${d.key}')">${d.label}</button>`).join('')}
           </div>
         </div>
 
@@ -6749,6 +6749,7 @@ let megadicasInitializedHub=null;
       if(!hub.mega.tickets.some(t=>t.id==='mg_fp_31_01'))hub.mega.tickets.unshift({"id":"mg_fp_31_01","title":"31/12 · Simulação pré-jogo","date":"2026-12-31","dateLabel":"Qui 31/12","stake":10,"status":"PENDING","matches":[{"id":"mg_fp_31_01_0","home":"Airbus UK","away":"Connah's Quay","time":"09:30","league":"Wales","market":"2","pickLabel":"2","odd":1.78,"score":"","status":"PENDING","reason":"Odds de referência PrimaTips, TipsterArea e Super Pro Radar; forma V2 não validada."},{"id":"mg_fp_31_01_1","home":"Pyramids","away":"National Bank Egypt","time":"12:00","league":"Egypt Cup","market":"1","pickLabel":"1","odd":1.41,"score":"","status":"PENDING","reason":"Odds de referência PrimaTips, TipsterArea e Super Pro Radar; forma V2 não validada."},{"id":"mg_fp_31_01_2","home":"Al Kholood","away":"Al Hazem","time":"12:10","league":"Saudi Pro League","market":"1","pickLabel":"1","odd":1.9,"score":"","status":"PENDING","reason":"Odds de referência PrimaTips, TipsterArea e Super Pro Radar; forma V2 não validada."},{"id":"mg_fp_31_01_3","home":"Zamalek","away":"Enppi","time":"10:00","league":"Egypt Cup","market":"1","pickLabel":"1","odd":1.89,"score":"","status":"PENDING","reason":"Odds de referência PrimaTips, TipsterArea e Super Pro Radar; forma V2 não validada."}]});
       if(!hub.top.tickets.some(t=>t.id==='top_31_01'))hub.top.tickets.unshift({"id":"top_31_01","title":"31/12 · Simulação pré-jogo","date":"2026-12-31","dateLabel":"Qui 31/12","stake":10,"status":"PENDING","matches":[{"id":"top_31_01_0","home":"Airbus UK","away":"Connah's Quay","time":"09:30","league":"Wales","market":"2","pickLabel":"2","odd":1.78,"score":"","status":"PENDING","reason":"Odds de referência PrimaTips, TipsterArea e Super Pro Radar; forma V2 não validada."},{"id":"top_31_01_1","home":"Pyramids","away":"National Bank Egypt","time":"12:00","league":"Egypt Cup","market":"1","pickLabel":"1","odd":1.41,"score":"","status":"PENDING","reason":"Odds de referência PrimaTips, TipsterArea e Super Pro Radar; forma V2 não validada."},{"id":"top_31_01_2","home":"Al Kholood","away":"Al Hazem","time":"12:10","league":"Saudi Pro League","market":"1","pickLabel":"1","odd":1.9,"score":"","status":"PENDING","reason":"Odds de referência PrimaTips, TipsterArea e Super Pro Radar; forma V2 não validada."}]});
       if(!hub.dec31Migration){hub.globalDate='2026-12-31';if(hub.gestao)hub.gestao.selectedCalDay=hub.globalDate;hub.dec31Migration=true;}saveHub();
+      if(!hub.dec31GuiaCalendarFix){hub.globalDate='2026-12-31';hub.guia.selectedDate='2026-12-31';hub.dec31GuiaCalendarFix=true;saveHub();}
       megadicasInitializedHub=hub;
       }
       if (!hub.globalDate) hub.globalDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
