@@ -623,7 +623,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
     <div class="hub-top-row">
       <div class="hub-brand">
         <span>⚡ Megadicas</span>
-        <span class="pill">5 Abas · Sex 18/12 (v105)</span>
+        <span class="pill">5 Abas · Calendário atualizado</span>
       </div>
       <div class="hub-actions">
         <button type="button" class="hub-mini-btn" id="btnAtualizar" onclick="autoUpdateAllResults()">🔄 Atualizar</button>
@@ -5310,6 +5310,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
         var isR = st === 'RED' || st === 'LOST';
         var isP = !isG && !isR;
         var stk = Number(stake);
+        if(id==='g30-retro-01'||(stk===0&&dateKey==='2026-12-30'&&id==='ek_30_01'))return;
         var validStake = stake!=null && stake!=='' && Number.isFinite(stk) && stk>=0;
         if(!validStake) stk=0;
         var od = Number(String(odd??'').replace(',','.')) || 0;
@@ -6741,6 +6742,7 @@ let megadicasInitializedHub=null;
       for(const a of (hub.guia.days['2026-12-30']?.analyses||[]))if(a.pick==='Programação TV'){a.status='PEND';a.stake=0;}
       saveHub();
       {const d=hub.guia.days['2026-12-30'];if(d&&!d.tickets.some(t=>t.id==='g30-retro-01'))d.tickets.unshift({"id":"g30-retro-01","title":"TV 30/12 · Teste retrospectivo (após resultados)","badge":"Simulação · R$ 10 de referência · fora da banca","stake":0,"status":"GREEN","legs":[{"matchId":"g30r1","label":"Coventry City x Brentford","time":"16:30","league":"Premier League","pick":"2","odd":1.727,"score":"1-3","status":"GREEN"},{"matchId":"g30r2","label":"Crystal Palace x Bournemouth","time":"16:30","league":"Premier League","pick":"2","odd":1.98,"score":"0-2","status":"GREEN"},{"matchId":"g30r3","label":"Aston Villa x Liverpool","time":"17:45","league":"Premier League","pick":"2","odd":2.64,"score":"2-5","status":"GREEN"}]});saveHub();}
+      if(!hub.dec30FinancialFixV2){for(const k of ['mega','top'])for(const t of hub[k].tickets.filter(t=>['mg_fp_30_01','top_30_01'].includes(t.id))){if(!Number(t.stake))t.stake=10;t.date='2026-12-30';}if(hub.gestao)hub.gestao.tabFilter='ALL';hub.dec30FinancialFixV2=true;saveHub();}
       megadicasInitializedHub=hub;
       }
       if (!hub.globalDate) hub.globalDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
