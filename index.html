@@ -6734,6 +6734,7 @@ let megadicasInitializedHub=null;
       if(!hub.dec30Migration){hub.globalDate='2026-12-30';hub.dec30Migration=true;}saveHub();
       if(!hub.dynamicCalendarV1){hub.globalDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());hub.dynamicCalendarV1=true;saveHub();}
       {const scores=[[2,0],[1,2],[0,4],[1,2]];for(const k of ['mega','top'])for(const t of hub[k].tickets.filter(t=>['mg_fp_30_01','top_30_01'].includes(t.id))){t.matches.forEach((m,i)=>{m.score=scores[i].join('-');m.status='GREEN';});t.status='GREEN';}const es=[[1,2,'GREEN'],[2,5,'RED'],[0,4,'GREEN'],null,[1,2,'GREEN'],[3,0,'GREEN'],[0,0,'RED']];for(const t of hub.enkis.tickets.filter(t=>t.id==='ek_30_01')){t.legs.forEach((l,i)=>{if(es[i]){l.score=es[i].slice(0,2).join('-');l.status=es[i][2];}});t.status='RED';}const tv=['1-2','2-0','2-2','0-2','1-3','1-2','2-5','0-4','1-1'];(hub.guia.days['2026-12-30']?.analyses||[]).forEach((a,i)=>{if(tv[i])a.score=tv[i];});saveHub();}
+      if(!hub.dec30StakeFix){for(const k of ['mega','top'])for(const t of hub[k].tickets.filter(t=>['mg_fp_30_01','top_30_01'].includes(t.id))){if(Number(t.stake)===0)t.stake=10;}hub.dec30StakeFix=true;saveHub();}
       megadicasInitializedHub=hub;
       }
       if (!hub.globalDate) hub.globalDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
