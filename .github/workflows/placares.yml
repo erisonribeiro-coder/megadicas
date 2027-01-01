@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - env:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
-          BESOCcer_RUN: ${{ github.event_name != 'schedule' || github.event.schedule == '23 1,10,16,21 * * *' }}
+          BESOCcer_RUN: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '23 1,10,16,21 * * *' }}
         run: |
           python3 - <<'PY'
           import json, urllib.request, datetime, concurrent.futures
@@ -44,20 +44,30 @@ jobs:
                   print(league,str(e)); return None
           with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: results=list(pool.map(fetch,[(league,(now-datetime.timedelta(days=i)).strftime('%Y%m%d')) for i in range(7) for league in leagues]))
           valid=[r for r in results if r is not None]
-          import os, re, urllib.parse
+          import os, re, urllib.parse, urllib.error
           if os.environ.get('BESOCcer_RUN') == 'true' and os.environ.get('RAPIDAPI_KEY'):
               host='besoccer-football.p.rapidapi.com'
               rows=[]
-              for offset_day, pages in [(0,12),(1,8)]:
+              blocked=False
+              for offset_day, pages in [(0,8),(1,8)]:
+                  if blocked: break
                   day=(now.date()-datetime.timedelta(days=offset_day)).isoformat()
                   seen=set()
                   for page in range(pages):
                       url='https://'+host+'/matchsday_watch?'+urllib.parse.urlencode(dict(init=page*10,date=day,limit=10))
                       try:
-                          req=urllib.request.Request(url,headers={'x-rapidapi-key':os.environ['RAPIDAPI_KEY'],'x-rapidapi-host':host})
+                          req=urllib.request.Request(url,headers={'x-rapidapi-key':os.environ['RAPIDAPI_KEY'],'x-rapidapi-host':host,'Accept':'application/json','User-Agent':'Mozilla/5.0'})
                           with urllib.request.urlopen(req,timeout=30) as response: data=json.load(response)
+                      except urllib.error.HTTPError as exc:
+                          raw=exc.read(4096).decode('utf-8','replace')
+                          try: msg=str(json.loads(raw).get('message',''))
+                          except Exception: msg='Non-JSON error response'
+                          msg=msg.replace(os.environ['RAPIDAPI_KEY'],'[redacted]')
+                          print('BeSoccer HTTP',exc.code,repr(msg[:300]),'remaining:',exc.headers.get('x-ratelimit-requests-remaining','unknown'))
+                          blocked=exc.code in (401,403,429)
+                          break
                       except Exception as exc:
-                          print('BeSoccer request failed:',type(exc).__name__,getattr(exc,'code','')); break
+                          print('BeSoccer request failed:',type(exc).__name__); break
                       matches=data.get('matches')
                       if not isinstance(matches,list) or not matches: break
                       fresh=[m for m in matches if m.get('id') and m['id'] not in seen]
@@ -71,11 +81,13 @@ jobs:
                       if len(matches)<10: break
               print('BeSoccer final scores:',len(rows))
               if rows: valid.append(rows)
-          if not valid: raise RuntimeError('Nenhuma liga respondeu')
+          if not valid:
+              print('Nenhuma fonte respondeu; arquivo anterior preservado')
+              raise SystemExit(0)
           try:
               with open('placares.json') as f: previous=json.load(f).get('games',[])
           except (OSError,ValueError): previous=[]
-          games={(g['date'],g['matchKey']):g for g in previous if g.get('date','') >= (now.date()-datetime.timedelta(days=14)).isoformat()}
+          games={(g['date'],g['matchKey']):g for g in previous if g.get('date') and g.get('matchKey')}
           for rows in valid:
               for g in rows: games[(g['date'],g['matchKey'])]=g
           print('Resultados de hoje:',sum(g['date']==now.date().isoformat() for g in games.values()))
