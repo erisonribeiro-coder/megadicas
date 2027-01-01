@@ -44,7 +44,7 @@ jobs:
                   print(league,str(e)); return None
           with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: results=list(pool.map(fetch,[(league,(now-datetime.timedelta(days=i)).strftime('%Y%m%d')) for i in range(7) for league in leagues]))
           valid=[r for r in results if r is not None]
-          import os, re, urllib.parse, urllib.error
+          import os, re, time, urllib.parse, urllib.error
           if os.environ.get('BESOCcer_RUN') == 'true' and os.environ.get('RAPIDAPI_KEY'):
               host='besoccer-football.p.rapidapi.com'
               rows=[]
@@ -54,6 +54,8 @@ jobs:
                   day=(now.date()-datetime.timedelta(days=offset_day)).isoformat()
                   seen=set()
                   for page in range(pages):
+                      # Space all BeSoccer requests, including across dates.
+                      time.sleep(5)
                       url='https://'+host+'/matchsday_watch?'+urllib.parse.urlencode(dict(init=page*10,date=day,limit=10))
                       try:
                           req=urllib.request.Request(url,headers={'x-rapidapi-key':os.environ['RAPIDAPI_KEY'],'x-rapidapi-host':host,'Accept':'application/json','User-Agent':'Mozilla/5.0'})
