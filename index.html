@@ -3851,7 +3851,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
 
       var dayBreakdown = [];
 
-      Object.keys(g.days).forEach(dk => {
+      Object.keys(g.days).filter(dk=>dk>='2027-01-01').forEach(dk => {
         var d = g.days[dk];
         var dMultNet = 0, dMultG = 0, dMultS = 0;
         var dIndNet = 0, dIndG = 0, dIndS = 0;
@@ -4343,7 +4343,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var multProfit = 0, multStaked = 0, multGreens = 0, multSettled = 0;
       var simpProfit = 0, simpStaked = 0, simpGreens = 0, simpSettled = 0;
 
-      ek.tickets.forEach(t => {
+      ek.tickets.filter(t=>enkisTicketDate(t)>='2027-01-01').forEach(t => {
         var isSimples = enkisIsSimplesTicket(t);
         var isG = t.status === 'GREEN';
         var isR = t.status === 'RED';
@@ -4537,7 +4537,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var mg = hub.mega;
       if (!mg.selectedDate || mg.selectedDate === 'ALL') mg.selectedDate = '2026-12-15';
       var profit = 0, staked = 0, greens = 0, settled = 0;
-      mg.tickets.forEach(t => {
+      mg.tickets.filter(t=>megaTicketDate(t)>='2027-01-01').forEach(t => {
         var odd = megaCalcOdd(t);
         if (t.status === 'GREEN') { profit += t.stake * (odd - 1); staked += t.stake; greens++; settled++; }
         else if (t.status === 'RED') { profit -= t.stake; staked += t.stake; settled++; }
@@ -4817,7 +4817,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       if (!hub.top) hub.top = JSON.parse(JSON.stringify(DEFAULT_HUB.top));
       var tp = hub.top;
       var profit = 0, staked = 0, greens = 0, settled = 0;
-      (tp.tickets || []).forEach(t => {
+      (tp.tickets || []).filter(t=>topTicketDate(t)>='2027-01-01').forEach(t => {
         var odd = topCalcOdd(t);
         if (t.status === 'GREEN') { profit += t.stake * (odd - 1); staked += t.stake; greens++; settled++; }
         else if (t.status === 'RED') { profit -= t.stake; staked += t.stake; settled++; }
@@ -5304,6 +5304,7 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
 
       var seenFinancialIds = new Set(), duplicateFinancialIds = [];
       var pushEntry = (tabName, dateKey, stake, odd, statusRaw, label, id) => {
+        if(!dateKey||dateKey<'2027-01-01')return;
         if(id){var key=JSON.stringify([tabName,dateKey,id]);if(seenFinancialIds.has(key)){duplicateFinancialIds.push(key);return;}seenFinancialIds.add(key);}
         var st = String(statusRaw || '').toUpperCase();
         var isG = st === 'GREEN' || st === 'WON';
@@ -6763,6 +6764,7 @@ let megadicasInitializedHub=null;
       {const t=hub.mega.tickets.find(t=>t.id==='mega_010127_review');if(t&&!t.oddsJan01){t.matches=[{"id":"mega_010127_review0","home":"Middlesbrough","away":"Preston","market":"1","pickLabel":"1","league":"Championship","time":"12:00","odd":1.27,"score":"","status":"PENDING","reason":"Cotação publicada 01/01: 24Score; simulação, não aposta real."},{"id":"mega_010127_review1","home":"Norwich","away":"Lincoln","market":"1","pickLabel":"1","league":"Championship","time":"12:00","odd":1.66,"score":"","status":"PENDING","reason":"Cotação publicada 01/01: OddsChecker; simulação, não aposta real."},{"id":"mega_010127_review2","home":"Birmingham","away":"Portsmouth","market":"1","pickLabel":"1","league":"Championship","time":"12:00","odd":1.74,"score":"","status":"PENDING","reason":"Cotação publicada 01/01: 24Score; simulação, não aposta real."},{"id":"mega_010127_review3","home":"Southampton","away":"Cardiff","market":"1","pickLabel":"1","league":"Championship","time":"12:00","odd":1.909,"score":"","status":"PENDING","reason":"Cotação publicada 01/01: 24Score; simulação, não aposta real."}];t.title='01/01 · Simulação com odds de referência';t.stake=10;t.oddsJan01=true;saveHub();}}
       {const t=hub.top.tickets.find(t=>t.id==='top_010127_review');if(t&&!t.oddsJan01){t.matches=[{"id":"top_010127_review0","home":"Middlesbrough","away":"Preston","market":"1","pickLabel":"1","league":"Championship","time":"12:00","odd":1.27,"score":"","status":"PENDING","reason":"Cotação publicada 01/01: 24Score; simulação, não aposta real."},{"id":"top_010127_review1","home":"Norwich","away":"Lincoln","market":"1","pickLabel":"1","league":"Championship","time":"12:00","odd":1.66,"score":"","status":"PENDING","reason":"Cotação publicada 01/01: OddsChecker; simulação, não aposta real."},{"id":"top_010127_review2","home":"Birmingham","away":"Portsmouth","market":"1","pickLabel":"1","league":"Championship","time":"12:00","odd":1.74,"score":"","status":"PENDING","reason":"Cotação publicada 01/01: 24Score; simulação, não aposta real."}];t.title='01/01 · Simulação com odds de referência';t.stake=10;t.oddsJan01=true;saveHub();}}
       {const d=hub.guia.days['2027-01-01'];if(d&&!d.tickets.some(t=>t.id==='g0101_ref'))d.tickets.push({"id":"g0101_ref","title":"TV 01/01 · Simulação","badge":"Odds de referência ITV / 24Score","stake":10,"status":"PEND","legs":[{"matchId":"g0101_0","label":"Neom x Al Ahli","time":"11:00","league":"Saudi Pro League","pick":"Al Ahli vence","odd":2.1,"score":"","status":"PEND"},{"matchId":"g0101_1","label":"Al Nassr x Al Hilal","time":"13:30","league":"Saudi Pro League","pick":"Al Hilal vence","odd":1.91,"score":"","status":"PEND"},{"matchId":"g0101_2","label":"Leeds x Everton","time":"17:00","league":"Premier League","pick":"Leeds vence","odd":1.81,"score":"","status":"PEND"}]});const t=hub.enkis.tickets.find(t=>t.id==='ek_010127');if(t){const odds=[1.25,1.15,1.15,1.13,1.30,1.25,1.10];t.legs.forEach((l,i)=>{if(!Number(l.legOdd)){l.legOdd=odds[i];l.reason=i===3?'Cotação publicada Super Pro Radar':'Hipótese de simulação, não cotação confirmada';}});t.odd=t.legs.reduce((a,l)=>a*Number(l.legOdd),1);t.stake=10;t.profile='Simulação · 6 odds hipotéticas e 1 publicada';}saveHub();}
+      if(!hub.bankReset2027){hub.guia.baseBank=100;hub.guia.singlesBank=100;hub.enkis.bancaBase=100;hub.enkis.simplesBank=100;hub.mega.initialBank=100;hub.top.initialBank=100;hub.globalDate='2027-01-01';if(hub.gestao){hub.gestao.selectedCalDay=hub.globalDate;hub.gestao.tabFilter='ALL';}hub.bankReset2027=true;saveHub();}
       megadicasInitializedHub=hub;
       }
       if (!hub.globalDate) hub.globalDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
