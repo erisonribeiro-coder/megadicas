@@ -4347,13 +4347,13 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
         var isSimples = enkisIsSimplesTicket(t);
         var isG = t.status === 'GREEN';
         var isR = t.status === 'RED';
-        var net = isG ? t.stake * (t.odd - 1) : isR ? -t.stake : 0;
+        var pendingOdd = isG && !(Number(t.odd)>1); var net = isG && !pendingOdd ? t.stake * (t.odd - 1) : isR ? -t.stake : 0;
 
         if (isSimples) {
-          if (isG) { simpProfit += net; simpStaked += t.stake; simpGreens++; simpSettled++; }
+          if (isG) { simpProfit += net; simpStaked += pendingOdd ? 0 : t.stake; simpGreens++; simpSettled++; }
           else if (isR) { simpProfit += net; simpStaked += t.stake; simpSettled++; }
         } else {
-          if (isG) { multProfit += net; multStaked += t.stake; multGreens++; multSettled++; }
+          if (isG) { multProfit += net; multStaked += pendingOdd ? 0 : t.stake; multGreens++; multSettled++; }
           else if (isR) { multProfit += net; multStaked += t.stake; multSettled++; }
         }
       });
@@ -4370,8 +4370,8 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
       var filteredTickets = ek.tickets.filter(t => enkisTicketDate(t) === ek.selectedDate);
 
       var cardsHtml = filteredTickets.map(t => {
-        var ret = t.stake * t.odd;
-        var net = t.status === 'GREEN' ? ret - t.stake : t.status === 'RED' ? -t.stake : 0;
+        var pendingOdd = !(Number(t.odd)>1); var ret = pendingOdd ? 0 : t.stake * t.odd;
+        var net = t.status === 'GREEN' ? (pendingOdd ? 0 : ret - t.stake) : t.status === 'RED' ? -t.stake : 0;
         var bCls = t.status === 'GREEN' ? 'b-green' : t.status === 'RED' ? 'b-red' : 'b-amber';
         var legsHtml = t.legs.map((l, i) => `
           <div class="leg-box">
@@ -4401,14 +4401,14 @@ html[data-theme="dark"] .modal-card{background:var(--surface);color:var(--text)}
                   <span class="badge ${bCls}">${t.status}</span>
                 </div>
               </div>
-              <span class="badge ${bCls}">${fmtSigned(net)}</span>
+              <span class="badge ${bCls}">${pendingOdd && t.status !== 'RED' ? 'Pendente' : fmtSigned(net)}</span>
             </div>
             ${legsHtml}
             <div class="fin-grid">
               <div><span>Stake</span><strong>${fmtBRL(t.stake)}</strong></div>
-              <div><span>Odd Total</span><strong>${t.odd.toFixed(2).replace('.', ',')}</strong></div>
-              <div><span>Retorno</span><strong>${fmtBRL(ret)}</strong></div>
-              <div><span>Lucro</span><strong class="${net >= 0 ? 'pos' : 'neg'}">${fmtSigned(net)}</strong></div>
+              <div><span>Odd Total</span><strong>${pendingOdd ? 'Pendente' : Number(t.odd).toFixed(2).replace('.', ',')}</strong></div>
+              <div><span>Retorno</span><strong>${pendingOdd ? 'Pendente' : fmtBRL(ret)}</strong></div>
+              <div><span>Lucro</span><strong class="${net >= 0 ? 'pos' : 'neg'}">${pendingOdd && t.status !== 'RED' ? 'Pendente' : fmtSigned(net)}</strong></div>
             </div>
             <div class="foot-row">
               <div style="display:flex;gap:5px;">
