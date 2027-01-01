@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17,47 * * * *'
+    - cron: '23 1,10,16,21 * * *'
   push:
     paths:
       - '.github/workflows/placares.yml'
@@ -14,7 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          BESOCcer_RUN: ${{ github.event_name != 'schedule' || github.event.schedule == '23 1,10,16,21 * * *' }}
+        run: |
           python3 - <<'PY'
           import json, urllib.request, datetime, concurrent.futures
           from zoneinfo import ZoneInfo
@@ -40,6 +44,33 @@ jobs:
                   print(league,str(e)); return None
           with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool: results=list(pool.map(fetch,[(league,(now-datetime.timedelta(days=i)).strftime('%Y%m%d')) for i in range(7) for league in leagues]))
           valid=[r for r in results if r is not None]
+          import os, re, urllib.parse
+          if os.environ.get('BESOCcer_RUN') == 'true' and os.environ.get('RAPIDAPI_KEY'):
+              host='besoccer-football.p.rapidapi.com'
+              rows=[]
+              for offset_day, pages in [(0,12),(1,8)]:
+                  day=(now.date()-datetime.timedelta(days=offset_day)).isoformat()
+                  seen=set()
+                  for page in range(pages):
+                      url='https://'+host+'/matchsday_watch?'+urllib.parse.urlencode(dict(init=page*10,date=day,limit=10))
+                      try:
+                          req=urllib.request.Request(url,headers={'x-rapidapi-key':os.environ['RAPIDAPI_KEY'],'x-rapidapi-host':host})
+                          with urllib.request.urlopen(req,timeout=30) as response: data=json.load(response)
+                      except Exception as exc:
+                          print('BeSoccer request failed:',type(exc).__name__,getattr(exc,'code','')); break
+                      matches=data.get('matches')
+                      if not isinstance(matches,list) or not matches: break
+                      fresh=[m for m in matches if m.get('id') and m['id'] not in seen]
+                      if not fresh: break
+                      seen.update(m['id'] for m in fresh)
+                      for m in fresh:
+                          score=re.fullmatch(r'(\d+)\s*-\s*(\d+)',str(m.get('result','')))
+                          if str(m.get('status'))!='1' or not score or not m.get('local') or not m.get('visitor') or str(m.get('date','')).replace('/','-')!=day: continue
+                          h,a=map(int,score.groups())
+                          rows.append(dict(date=day,matchKey=m['local']+' x '+m['visitor'],score=f'{h}-{a}',home=h,away=a,totalGoals=h+a,source='BeSoccer',sourceId=str(m['id'])))
+                      if len(matches)<10: break
+              print('BeSoccer final scores:',len(rows))
+              if rows: valid.append(rows)
           if not valid: raise RuntimeError('Nenhuma liga respondeu')
           try:
               with open('placares.json') as f: previous=json.load(f).get('games',[])
